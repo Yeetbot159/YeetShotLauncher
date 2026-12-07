@@ -18,6 +18,7 @@ mod desktop;
 mod diagnostics;
 mod dlss5;
 mod folders;
+mod fonts;
 mod fsx;
 use folders::mod_store;
 mod game;
@@ -167,15 +168,6 @@ macro_rules! with_window {
     }};
 }
 
-fn register_inter_fallback() {
-    use slint::fontique_012::{fontique::GenericFamily, shared_collection};
-
-    let mut fonts = shared_collection();
-    if let Some(inter) = fonts.family_by_name("Inter") {
-        fonts.append_generic_families(GenericFamily::SansSerif, std::iter::once(inter.id()));
-    }
-}
-
 fn window(root: PathBuf, folder: Option<PathBuf>) -> Result<()> {
     let Some(instance) = home::acquire(&root)? else {
         let signal = root.join("launcher.show");
@@ -210,7 +202,7 @@ fn window(root: PathBuf, folder: Option<PathBuf>) -> Result<()> {
         }
         Err(error) => return Err(error.into()),
     };
-    register_inter_fallback();
+    fonts::register_inter_fallback();
     renderer::log_choice();
     slint::set_xdg_app_id("longshot-launcher")?;
     notice(&ui, update::recover_after_lock());
@@ -444,7 +436,7 @@ fn review_shortcut_grants(root: &Path, grants: &[mods::trust::Grant]) -> Result<
                 .join(", ")
         )
     })?;
-    register_inter_fallback();
+    fonts::register_inter_fallback();
     let settings = home::settings(root)?;
     i18n::bind(&window.global::<Locale>(), &settings);
     window
@@ -497,7 +489,7 @@ fn choose_install(dest: &Path) -> Result<Option<bool>> {
         slint::set_xdg_app_id("longshot-launcher-setup")?;
     }
     let window = SetupWindow::new()?;
-    register_inter_fallback();
+    fonts::register_inter_fallback();
     let settings = home::resolve()
         .and_then(|root| home::settings(&root))
         .unwrap_or_default();

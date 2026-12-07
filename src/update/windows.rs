@@ -231,7 +231,7 @@ fn dialogue(prompt: Prompt<'_>) -> Result<Choice> {
     use slint::winit_030::{EventResult, WinitWindowAccessor};
 
     let window = SetupWindow::new()?;
-    crate::register_inter_fallback();
+    crate::fonts::register_inter_fallback();
     let weak = window.as_weak();
     let mut cursor = None;
     window.window().on_winit_window_event(move |_, event| {

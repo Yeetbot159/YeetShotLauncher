@@ -65,9 +65,10 @@ pub fn refresh(ui: &MainWindow, root: &Path) -> Result<()> {
     let p = ui.global::<Preferences>();
     let system = i18n::system();
     let locale = data["uiLanguage"].as_str().and_then(i18n::pick);
-    i18n::set_current(locale.unwrap_or(system));
-    ui.global::<Locale>()
-        .set_language(locale.unwrap_or(system).into());
+    let active = locale.unwrap_or(system);
+    i18n::set_current(active);
+    crate::fonts::set_cjk_fallbacks(active);
+    ui.global::<Locale>().set_language(active.into());
     let mut languages = vec![SharedString::from(i18n::lookup(
         locale.unwrap_or(system),
         "System language",

@@ -112,6 +112,7 @@ pub fn now(text: &str) -> String {
 pub(crate) fn bind(locale: &crate::Locale<'_>, settings: &serde_json::Value) -> &'static str {
     let language = language(settings);
     set_current(language);
+    crate::fonts::set_cjk_fallbacks(language);
     locale.set_language(language.into());
     bind_messages(locale);
     language

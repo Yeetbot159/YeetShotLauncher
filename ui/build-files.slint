@@ -605,7 +605,7 @@ export component FilesStep inherits Rectangle {
                                         muted: true;
                                         preferred-height: 30px;
                                         enabled: Preferences.can-change-folders;
-                                        clicked => { Game.folders-open = true; }
+                                        clicked => { Preferences.folder-notice = ""; Game.folders-open = true; }
                                     }
                                 }
                                 // (a pull request's details, its warning and the box that approves it come after the folder

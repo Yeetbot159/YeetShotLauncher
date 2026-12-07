@@ -1,7 +1,7 @@
 //! One change-folder flow for the builder, Settings and Storage.
 use super::refresh;
 use crate::{FolderStage, Game, MainWindow, Preferences, folders::Change, i18n};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, SharedString};
 use std::{
     cell::RefCell,
     path::Path,
@@ -12,6 +12,17 @@ use std::{
     },
     thread,
 };
+
+/// What a folder change says: inside the Data and cache folders dialog while it is open (the window's notice bar is dimmed
+/// behind its scrim), in the window's notice bar otherwise.
+fn say(ui: &MainWindow, text: impl Into<SharedString>) {
+    let text = text.into();
+    if ui.global::<Game>().get_folders_open() {
+        ui.global::<Preferences>().set_folder_notice(text);
+    } else {
+        ui.set_notice(text);
+    }
+}
 
 pub(crate) fn bind(
     ui: &MainWindow,
@@ -28,6 +39,7 @@ pub(crate) fn bind(
         let Some(ui) = weak.upgrade() else { return };
         let p = ui.global::<Preferences>();
         let game = ui.global::<Game>();
+        p.set_folder_notice(SharedString::new());
         if p.get_changing_folder()
             || p.get_cleaning()
             || game.get_busy()
@@ -38,11 +50,11 @@ pub(crate) fn bind(
             || ui.global::<crate::Mods>().get_loading()
             || ui.global::<crate::Updates>().get_applying()
         {
-            ui.set_notice(
+            say(
+                &ui,
                 crate::i18n::now(
                     "Wait for the current operation to finish before changing folders.",
-                )
-                .into(),
+                ),
             );
             return;
         }
@@ -82,7 +94,7 @@ pub(crate) fn bind(
                     p.invoke_apply_folder(false);
                 }
             }
-            Err(error) => ui.set_notice(format!("{error:#}").into()),
+            Err(error) => say(&ui, format!("{error:#}")),
         }
     });
 
@@ -132,7 +144,7 @@ pub(crate) fn bind(
                             anyhow::Ok(())
                         };
                         if let Err(e) = refresh_views() {
-                            ui.set_notice(format!("{e:#}").into());
+                            say(&ui, format!("{e:#}"));
                             return;
                         }
                         if let Err(error) = changed(&ui, &root) {
@@ -140,11 +152,11 @@ pub(crate) fn bind(
                         }
                         prefs.invoke_measure();
                         if !message.is_empty() {
-                            ui.set_notice(message.into());
+                            say(&ui, message);
                         }
                     }
                     Err(e) => {
-                        ui.set_notice(format!("{e:#}").into());
+                        say(&ui, format!("{e:#}"));
                         ui.global::<Game>().invoke_schedule_check();
                     }
                 }

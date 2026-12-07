@@ -199,6 +199,38 @@ component HintKey inherits HorizontalLayout {
     }
 }
 
+// The notice's card: the message and a Dismiss button.
+component NoticeCard inherits Rectangle {
+    in property <string> text;
+    in property <length> available-width;
+    callback dismissed();
+    width: min(root.available-width - 32px, 760px, content.preferred-width);
+    height: content.preferred-height;
+    background: Ink.raised;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Ink.line;
+    content := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 6px;
+        padding-top: 3px;
+        padding-bottom: 3px;
+        spacing: 16px;
+        cross-axis-alignment: center;
+        Text {
+            text: root.text;
+            color: Ink.text;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        Action {
+            quiet: true;
+            label: Locale.t("Dismiss");
+            clicked => { root.dismissed(); }
+        }
+    }
+}
+
 export component MainWindow inherits Window {
     title: "Longshot Launcher";
     icon: @image-url("../assets/longshot-standalone.svg");
@@ -463,34 +495,12 @@ export component MainWindow inherits Window {
 
             if root.notice != "": Rectangle {
                 height: notice-card.height + 12px;
-                notice-card := Rectangle {
+                notice-card := NoticeCard {
                     x: (parent.width - self.width) / 2;
                     y: 6px;
-                    width: min(parent.width - 32px, 760px, notice-content.preferred-width);
-                    height: notice-content.preferred-height;
-                    background: Ink.raised;
-                    border-radius: 8px;
-                    border-width: 1px;
-                    border-color: Ink.line;
-                    notice-content := HorizontalLayout {
-                        padding-left: 14px;
-                        padding-right: 6px;
-                        padding-top: 3px;
-                        padding-bottom: 3px;
-                        spacing: 16px;
-                        cross-axis-alignment: center;
-                        Text {
-                            text: root.notice;
-                            color: Ink.text;
-                            wrap: word-wrap;
-                            vertical-alignment: center;
-                        }
-                        Action {
-                            quiet: true;
-                            label: Locale.t("Dismiss");
-                            clicked => { root.notice = ""; }
-                        }
-                    }
+                    available-width: parent.width;
+                    text: root.notice;
+                    dismissed => { root.notice = ""; }
                 }
             }
             Rectangle {
@@ -583,6 +593,15 @@ export component MainWindow inherits Window {
         }
         if Preferences.changing-folder: FolderChangeDialog { }
         if Preferences.romfs-open: RomfsDialog { }
+        // The folders dialog dims the notice bar below it, so what a folder change says while the dialog is open is shown
+        // here instead, in the bar's place and in front of the dialog.
+        if Game.folders-open && !Preferences.changing-folder && Preferences.folder-notice != "": NoticeCard {
+            x: (root.width - self.width) / 2;
+            y: header-bar.absolute-position.y + header-bar.height + 6px;
+            available-width: root.width;
+            text: Preferences.folder-notice;
+            dismissed => { Preferences.folder-notice = ""; }
+        }
         if Updates.applying: updating := ModalLayer {
             init => { updating.focus(); }
             wrap-focus(_) => { updating.focus(); }

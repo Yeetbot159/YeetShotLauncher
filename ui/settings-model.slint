@@ -15,6 +15,8 @@ export global Preferences {
     in property <FolderStage> folder-stage;
     out property <bool> can-change-folders: !Game.busy && !Game.playing && !Game.tools-busy && !changing-folder;
     out property <bool> changing-folder: folder-stage != FolderStage.idle;
+    // What a folder change said while the Data and cache folders dialog is open (the window's notice is dimmed behind it).
+    in-out property <string> folder-notice;
     in property <string> folder-from;
     in property <string> folder-to;
     callback apply-folder(bool);

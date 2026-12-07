@@ -92,11 +92,12 @@ export component Switcher inherits Rectangle {
     background: #0d0a0890;
     private property <int> cursor: -2;
     private property <int> count: Shell.popup == Popup.save ? Players.slots.length : Shell.popup == Popup.version ? Game.version-rows.length : Players.profiles.length;
-    init => { if Shell.popup != Popup.track { keys.focus(); } if Shell.popup == Popup.save { Players.load-slot-pictures(); } }
+    private property <bool> tracks: Shell.popup == Popup.track || Shell.popup == Popup.channel;
+    init => { if !root.tracks { keys.focus(); } if Shell.popup == Popup.save { Players.load-slot-pictures(); } }
 
     Timer {
         interval: 1ms;
-        running: Shell.popup != Popup.track;
+        running: !root.tracks;
         triggered => {
             self.running = false;
             let selected = Shell.popup == Popup.save ? Players.slot-index : Shell.popup == Popup.version ? Game.selected : Players.current-index;
@@ -123,15 +124,18 @@ export component Switcher inherits Rectangle {
         // Handle the entire click inside the same focus scope as the choices.
         TouchArea { clicked => { Shell.popup = Popup.closed; } }
 
-        if Shell.popup == Popup.track: TrackMenu {
+        // (Add version's: under its button, to its right edge; the Build page's Channel field's: under it, from its left)
+        if root.tracks: TrackMenu {
+            channel: Shell.popup == Popup.channel;
             width: min(340px, root.width - 16px);
-            x: clamp(Shell.anchor-x - self.width, 8px, root.width - self.width - 8px);
+            height: min(self.preferred-height, root.height - 8px);
+            x: clamp(self.channel ? Shell.anchor-x : Shell.anchor-x - self.width, 8px, root.width - self.width - 8px);
             y: clamp(Shell.anchor-y + 5px, 4px, root.height - self.height - 4px);
             closed => { Shell.popup = Popup.closed; }
         }
 
         box := Rectangle {
-            visible: Shell.popup != Popup.track;
+            visible: !root.tracks;
             width: min(Shell.popup == Popup.version ? 440px : 400px, root.width - 16px);
             height: min(root.height - 96px, choices.preferred-height + header.height + footer.height + 6px);
             x: clamp(Shell.anchor-x, 8px, root.width - self.width - 8px);

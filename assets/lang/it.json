@@ -2484,5 +2484,18 @@
   "The launcher moves into this folder, with your profiles, saves, mods, installed versions and cache. Nothing is removed from where they are now until the copy is checked. The launcher then restarts from the new folder.": "Il lanciatore viene spostato in questa cartella con i tuoi profili, salvataggi, mod, versioni installate e cache. Nulla viene rimosso dalla posizione attuale finché la copia non è verificata. Poi il lanciatore si riavvia dalla nuova cartella.",
   "The launcher moves to the standard place for this account, with your profiles, saves, mods, installed versions and cache. Nothing is removed from this folder until the copy is checked. The launcher then restarts as the installed launcher.": "Il lanciatore viene spostato nella posizione standard di questo account con i tuoi profili, salvataggi, mod, versioni installate e cache. Nulla viene rimosso da questa cartella finché la copia non è verificata. Poi il lanciatore si riavvia come lanciatore installato.",
   "Wait for the current operation to finish, and close the game, before moving the launcher.": "Attendi la fine dell'operazione in corso e chiudi il gioco prima di spostare il lanciatore.",
-  "{0} of {1} copied": "{0} di {1} copiati"
+  "{0} of {1} copied": "{0} di {1} copiati",
+  "Checking the builder…": "Verifica del builder…",
+  "Choose the builder you downloaded": "Scegli il builder scaricato",
+  "Download Longshot's builder from its releases page, on this PC or another, then pick the file here. The launcher reads its version from the file and installs it without the internet.": "Scarica il builder di Longshot dalla sua pagina delle versioni pubblicate, su questo PC o su un altro, poi scegli qui il file. Il launcher legge la versione dal file e lo installa senza internet.",
+  "OFFLINE": "OFFLINE",
+  "Offline": "Offline",
+  "Open the releases page": "Apri la pagina delle versioni pubblicate",
+  "Pick another file": "Scegli un altro file",
+  "Pick file": "Scegli il file",
+  "Pick the builder file you downloaded.": "Scegli il file del builder scaricato.",
+  "THE FILE FOR THIS PC": "IL FILE PER QUESTO PC",
+  "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "Il programma stesso: non i file .json, .zip, .zst-patch o dei simboli accanto.",
+  "Use a builder you downloaded": "Usa un builder scaricato",
+  "Use a builder you downloaded.": "Usa un builder scaricato."
 }

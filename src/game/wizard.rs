@@ -343,9 +343,13 @@ pub(super) fn check(ui: &MainWindow, home_dir: &Path, work: &SharedWork) -> Resu
     let tag = g.get_install_tag().to_string();
     let track = g.get_track().to_string();
     let number = g.get_number().to_string();
-    let requested_release = (track == "Earlier release")
-        .then(|| g.get_release_choice().to_string())
-        .filter(|t| !t.is_empty());
+    let requested_release = match track.as_str() {
+        "Earlier release" => Some(g.get_release_choice().to_string()),
+        // (the builder file the player picked: placed as its release's download already, offline.rs)
+        super::offline::TRACK => Some(g.get_offline_tag().to_string()),
+        _ => None,
+    }
+    .filter(|t| !t.is_empty());
     if tag.is_empty() {
         ensure!(
             track != "Stable" || super::STABLE_BUILDS_AVAILABLE,
@@ -360,6 +364,9 @@ pub(super) fn check(ui: &MainWindow, home_dir: &Path, work: &SharedWork) -> Resu
     }
     if track == "Earlier release" && requested_release.is_none() {
         bail!("Choose a release from the list.");
+    }
+    if track == super::offline::TRACK && requested_release.is_none() {
+        bail!("Pick the builder file you downloaded.");
     }
     let preloaded = if g.get_tools_ready() {
         g.get_tools_tag().to_string()

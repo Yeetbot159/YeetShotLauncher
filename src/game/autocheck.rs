@@ -46,6 +46,8 @@ impl Inputs {
             target: Target {
                 release: if track == "Earlier release" {
                     g.get_release_choice().to_string()
+                } else if track == super::offline::TRACK {
+                    g.get_offline_tag().to_string()
                 } else {
                     String::new()
                 },
@@ -66,7 +68,7 @@ impl Inputs {
             && (g.get_warning().is_empty() || self.authorized)
             && (!self.target.tag.is_empty()
                 || match self.target.track.as_str() {
-                    "Earlier release" => !self.target.release.is_empty(),
+                    "Earlier release" | "Offline" => !self.target.release.is_empty(),
                     "Pull request" => !self.target.pull.trim().is_empty(),
                     "Stable" => super::STABLE_BUILDS_AVAILABLE,
                     "Nightly" | "Main" => true,

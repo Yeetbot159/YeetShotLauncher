@@ -2484,5 +2484,18 @@
   "The launcher moves into this folder, with your profiles, saves, mods, installed versions and cache. Nothing is removed from where they are now until the copy is checked. The launcher then restarts from the new folder.": "O launcher vai para esta pasta com seus perfis, saves, mods, versões instaladas e cache. Nada é removido do local atual até a cópia ser verificada. Depois, o launcher reinicia a partir da nova pasta.",
   "The launcher moves to the standard place for this account, with your profiles, saves, mods, installed versions and cache. Nothing is removed from this folder until the copy is checked. The launcher then restarts as the installed launcher.": "O launcher vai para o local padrão desta conta com seus perfis, saves, mods, versões instaladas e cache. Nada é removido desta pasta até a cópia ser verificada. Depois, o launcher reinicia como launcher instalado.",
   "Wait for the current operation to finish, and close the game, before moving the launcher.": "Aguarde a operação atual terminar e feche o jogo antes de mover o launcher.",
-  "{0} of {1} copied": "{0} de {1} copiados"
+  "{0} of {1} copied": "{0} de {1} copiados",
+  "Checking the builder…": "Verificando o builder…",
+  "Choose the builder you downloaded": "Escolha o builder que você baixou",
+  "Download Longshot's builder from its releases page, on this PC or another, then pick the file here. The launcher reads its version from the file and installs it without the internet.": "Baixe o builder do Longshot na página de versões publicadas, neste PC ou em outro, e escolha o arquivo aqui. O launcher lê a versão do arquivo e o instala sem internet.",
+  "OFFLINE": "OFFLINE",
+  "Offline": "Offline",
+  "Open the releases page": "Abrir a página de versões publicadas",
+  "Pick another file": "Escolher outro arquivo",
+  "Pick file": "Escolher arquivo",
+  "Pick the builder file you downloaded.": "Escolha o arquivo do builder que você baixou.",
+  "THE FILE FOR THIS PC": "O ARQUIVO PARA ESTE PC",
+  "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "O próprio programa: não os arquivos .json, .zip, .zst-patch ou de símbolos ao lado.",
+  "Use a builder you downloaded": "Usar um builder baixado",
+  "Use a builder you downloaded.": "Use um builder que você baixou."
 }

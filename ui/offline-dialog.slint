@@ -1,0 +1,82 @@
+// Offline: where to get a builder, and Pick file to use one downloaded (offline.rs). Opened from the Add version menu or
+// the Build page's Channel field; Close changes nothing.
+import { ModalLayer, DialogCard, DialogBody, DialogTitle, DialogActions, DialogAction } from "modal-layer.slint";
+import { Game } from "game-model.slint";
+import { Shell } from "shell-model.slint";
+import { Ink, Kicker, Locale } from "widgets.slint";
+import { GameAction, Note, Rule } from "game-controls.slint";
+
+export component OfflineDialog inherits ModalLayer {
+    function close() {
+        if Game.offline-busy { return; }
+        Game.offline-dialog = false;
+        Game.offline-note = "";
+        // (the focus back on what opened the menu: Add version's button, or the Channel field)
+        Shell.restore-focus += 1;
+    }
+    dismiss-on-backdrop: !Game.offline-busy;
+    dismissed => { root.close(); }
+    wrap-focus(backwards) => { if backwards { pick.focus(); } else { close.focus(); } }
+
+    DialogCard {
+        viewport-width: root.width;
+        viewport-height: root.height;
+        content-height: body.preferred-height + footer.preferred-height;
+
+        VerticalLayout {
+            // (the text scrolls in a short window; Close and Pick file stay in view below it)
+            Flickable {
+                vertical-stretch: 1;
+                content-height: body.preferred-height;
+
+                body := DialogBody {
+                    width: parent.width;
+                    padding-bottom: 0px;
+                    Kicker { text: Locale.t("OFFLINE"); }
+                    DialogTitle { text: Locale.t("Use a builder you downloaded"); }
+                    Note {
+                        text: Locale.t("Download Longshot's builder from its releases page, on this PC or another, then pick the file here. The launcher reads its version from the file and installs it without the internet.");
+                    }
+                    GameAction {
+                        text: Locale.t("Open the releases page") + " ↗";
+                        align-left: true;
+                        quiet: true;
+                        clicked => { Game.open-note-link("https://git.magicbean.dev/MagicBeanDev/Longshot/releases"); }
+                    }
+                    Rule { }
+                    Kicker { text: Locale.t("THE FILE FOR THIS PC"); }
+                    Note {
+                        text: Game.windows ? "longshot-builder-<version>-windows-x64.exe" : "longshot-builder-<version>-linux-x64";
+                        color: Ink.text;
+                        wrap: char-wrap;
+                    }
+                    Note { text: Locale.t("The program itself: not the .json, .zip, .zst-patch or symbols files beside it."); }
+                    if Game.offline-note != "": Note {
+                        text: Game.offline-note;
+                        color: Game.offline-busy ? Ink.sand : Ink.russet;
+                    }
+                }
+            }
+
+            footer := VerticalLayout {
+                padding: 24px;
+                padding-top: 14px;
+
+                DialogActions {
+                    close := DialogAction {
+                        label: Locale.t("Close");
+                        enabled: !Game.offline-busy;
+                        clicked => { root.close(); }
+                    }
+                    pick := DialogAction {
+                        primary: true;
+                        enabled: !Game.offline-busy;
+                        label: Game.offline-busy ? Locale.t("Checking the builder…") : Locale.t("Pick file");
+                        clicked => { Game.pick-offline(); }
+                    }
+                }
+            }
+        }
+    }
+    init => { pick.focus(); }
+}

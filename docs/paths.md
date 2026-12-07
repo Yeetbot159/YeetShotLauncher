@@ -128,7 +128,7 @@ These folders are relative to the builder cache root. The launcher names it to e
 
 | Directory | Purpose |
 | --- | --- |
-| `downloads/<tag>/` | Prefetched builder executable, release receipt and download lock |
+| `downloads/<tag>/` | Prefetched builder executable, release receipt and download lock; also a builder picked from disk with **Offline** ([builder.md](builder.md#a-builder-picked-from-disk-offline)) |
 | `builds/<instance-key>/` | Build cache for new work. Holds the build lock, generated `exefs/`, `image/`, `gen/`, `build/`, timing data, build log and game-folder reference |
 | `work/<instance-key>/` | Earlier build cache. A builder can reuse an existing instance here, including with older builder releases |
 | `store/compile/`, `store/lifts/` | Objects and translations shared across builds |

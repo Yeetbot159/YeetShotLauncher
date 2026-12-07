@@ -34,7 +34,7 @@ def source_keys():
         keys.update(json.loads(m) for m in re.findall(
             r'(?:i18n::lookup\([^,]*,|i18n::key\(|i18n::now\(|\btr\()\s*("(?:[^"\\]|\\.)*")', source))
     # Status labels in VersionRow and Channel are translated by the row component.
-    keys.update({"Update available", "Needs an update", "Add Longshot Launcher to Steam", "Up to date", "Installed", "Stable", "Nightly", "Main", "Pull request"})
+    keys.update({"Update available", "Needs an update", "Add Longshot Launcher to Steam", "Up to date", "Installed", "Stable", "Nightly", "Main", "Pull request", "Offline"})
     return keys
 
 

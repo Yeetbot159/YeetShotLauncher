@@ -22,10 +22,17 @@ import {
     PullCard,
 } from "game-controls.slint";
 
+// The channels, as Add version offers them (a new version on one) and as the Build page's Channel field does (`channel`:
+// the Build page's channel changed, the one it is on shown as chosen). Offline opens its dialog first either way.
 export component TrackMenu inherits Rectangle {
+    in property <bool> channel;
     callback closed();
     private property <int> first: !Game.cpu-prebuilt ? 3 : Game.stable-available ? 0 : 1;
-    private property <int> current: root.first;
+    private property <int> on: Game.track == "Stable" ? 0 : Game.track == "Nightly" ? 1 : Game.track == "Earlier release" ? 2
+        : Game.track == "Main" ? 3 : Game.track == "Pull request" ? 4 : Game.track == "Offline" ? 5 : -1;
+    private property <int> current: root.channel && root.available(root.on) ? root.on : root.first;
+    private property <length> header-height: 32px;
+    private property <length> row-height: 58px;
     private property <[{ track: string, title: string, detail: string }]> choices: [
         {
             track: "Stable",
@@ -44,18 +51,59 @@ export component TrackMenu inherits Rectangle {
             title: Locale.t("A pull request"),
             detail: Locale.t("Try a change before it’s merged.")
         },
+        // (last: a release's builder too, so it needs what Stable and Nightly do)
+        {
+            track: "Offline",
+            title: Locale.t("Offline"),
+            detail: !Game.cpu-prebuilt ? Locale.t("Needs AVX2; your processor has none.") : Locale.t("Use a builder you downloaded.")
+        },
     ];
+    function available(index: int) -> bool {
+        return index >= root.first && index < root.choices.length && (index < root.choices.length - 1 || Game.cpu-prebuilt);
+    }
+    // (a row's top in the list: the Releases heading above the first, the Advanced one above the main branch)
+    function top(index: int) -> length {
+        return root.header-height + index * root.row-height + (index >= 3 ? root.header-height : 0px);
+    }
+    // (the highlighted row kept in view when the list scrolls: a short window. In view: its top, with the heading above
+    // it if it has one, at or below the list's top, and its bottom at or above the list's bottom; the top first when not
+    // both fit. Then within the list's own range: a list that fits stays at 0)
+    function reveal() {
+        let row-top = root.top(root.current) - (root.current == 0 || root.current == 3 ? root.header-height : 0px);
+        let row-bottom = root.top(root.current) + root.row-height;
+        let shown = min(max(list.content-y, list.height - row-bottom), -row-top);
+        list.content-y = min(max(shown, min(0px, list.height - list.content-height)), 0px);
+    }
     function move-by(step: int) {
-        let count = root.choices.length - root.first;
+        let count = root.choices.length - root.first - (Game.cpu-prebuilt ? 0 : 1);
         root.current = root.first + mod(root.current - root.first + count + step, count);
+        root.reveal();
     }
     function choose(index: int) {
-        if index < root.first { return; }
+        if !root.available(index) { return; }
         let track = root.choices[index].track;
         root.closed();
-        Game.begin-track(track);
+        if track == "Offline" && (!root.channel || Game.offline-tag == "") {
+            // (the dialog first: the channel or the new version only once a file is picked, offline.rs)
+            Game.offline-from-menu = !root.channel;
+            Game.offline-note = "";
+            Game.offline-dialog = true;
+            return;
+        }
+        if !root.channel {
+            Game.begin-track(track);
+            return;
+        }
+        if track != Game.track {
+            Game.track = track;
+            Game.step = GameStep.files;
+            Game.warning = "";
+            Game.pending-tag = "";
+            Game.source-approved = false;
+            Game.prepare-tools();
+        }
     }
-    height: contents.preferred-height + 4px;
+    preferred-height: contents.preferred-height + 4px;
     clip: true;
     border-width: 2px;
     border-color: Ink.line;
@@ -65,6 +113,8 @@ export component TrackMenu inherits Rectangle {
     drop-shadow-offset-y: 6px;
     drop-shadow-color: #0008;
     init => { keys.focus(); }
+    // (the channel now in view as the menu opens, once its height is known)
+    changed height => { root.reveal(); }
 
     keys := FocusScope {
         key-pressed(e) => {
@@ -75,14 +125,20 @@ export component TrackMenu inherits Rectangle {
             reject
         }
 
-        contents := VerticalLayout {
+        // (scrolls when the window is shorter than the list)
+        list := Flickable {
             x: 2px;
             y: 2px;
             width: parent.width - 4px;
+            height: parent.height - 4px;
+            content-height: contents.preferred-height;
+
+        contents := VerticalLayout {
+            width: parent.width;
             height: self.preferred-height;
             for choice[i] in root.choices: VerticalLayout {
                 if i == 0 || i == 3: Rectangle {
-                    height: 32px;
+                    height: root.header-height;
                     background: Ink.page;
 
                     Text {
@@ -95,33 +151,48 @@ export component TrackMenu inherits Rectangle {
                     }
                 }
                 option := Rectangle {
-                    property <bool> available: i >= root.first;
+                    property <bool> available: root.available(i);
                     property <bool> active: option.available && root.current == i;
                     accessible-role: button;
                     accessible-label: choice.title + ", " + choice.detail;
                     accessible-enabled: option.available;
+                    accessible-checked: root.channel && root.on == i;
                     accessible-action-default => { root.choose(i); }
-                    height: 58px;
+                    height: root.row-height;
                     background: option.active ? Ink.mustard : transparent;
 
-                    VerticalLayout {
+                    HorizontalLayout {
                         padding-left: 16px;
                         padding-right: 20px;
-                        spacing: 3px;
-                        alignment: center;
+                        spacing: 10px;
 
-                        Text {
-                            text: choice.title;
-                            font-size: 16px;
-                            font-weight: 750;
-                            color: option.active ? Ink.black : option.available ? Ink.text : Ink.muted;
+                        VerticalLayout {
+                            spacing: 3px;
+                            alignment: center;
+                            horizontal-stretch: 1;
+
+                            Text {
+                                text: choice.title;
+                                font-size: 16px;
+                                font-weight: 750;
+                                color: option.active ? Ink.black : option.available ? Ink.text : Ink.muted;
+                            }
+
+                            Text {
+                                text: choice.detail;
+                                overflow: elide;
+                                font-size: 13px;
+                                color: option.active ? Ink.black : option.available ? Ink.sand : Ink.muted;
+                            }
                         }
 
-                        Text {
-                            text: choice.detail;
-                            overflow: elide;
-                            font-size: 13px;
-                            color: option.active ? Ink.black : option.available ? Ink.sand : Ink.muted;
+                        // (the Build page's channel now)
+                        if root.channel && root.on == i: Image {
+                            y: (parent.height - self.height) / 2;
+                            width: 13px;
+                            height: 13px;
+                            source: @image-url("icons/check.svg");
+                            colorize: option.active ? Ink.black : Ink.sand;
                         }
                     }
 
@@ -139,6 +210,7 @@ export component TrackMenu inherits Rectangle {
                     }
                 }
             }
+        }
         }
     }
 }

@@ -61,6 +61,7 @@ pub(crate) fn playable_folders(root: &Path) -> anyhow::Result<Vec<std::path::Pat
 
 pub(crate) use prune::move_lease;
 mod notes;
+mod offline;
 pub(crate) use notes::launcher_body;
 mod nvidia;
 pub use nvidia::handle_nvidia_cache_argument;

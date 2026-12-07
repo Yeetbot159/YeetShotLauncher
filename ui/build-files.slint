@@ -4,6 +4,7 @@ import { Preferences } from "settings-model.slint";
 import { ModuleCards } from "build-modules.slint";
 import { SourcePicker } from "source-chooser.slint";
 import { Dropdown } from "menu.slint";
+import { Shell, Popup } from "shell-model.slint";
 import { GameLanguageDropdown } from "game-language.slint";
 import { TextField } from "text-field.slint";
 import { CheckBox } from "check-box.slint";
@@ -242,10 +243,79 @@ component BuildValue inherits HorizontalLayout {
     Note { text: root.value; color: root.tone; }
 }
 
+// The Build page's channel: the field opens the channels' menu, the one Add version opens (game-versions.slint's
+// TrackMenu), placed under it.
+component ChannelField inherits Rectangle {
+    private property <bool> enabled: !Game.busy;
+    // (the focus back here when the menu it opened closes, as Add version's button does)
+    private property <int> restore: Shell.restore-focus;
+    changed restore => { if Shell.opener == Popup.channel { key.focus(); } }
+    function open() {
+        if !root.enabled { return; }
+        Shell.anchor-x = root.absolute-position.x;
+        Shell.anchor-y = root.absolute-position.y + root.height;
+        Shell.opener = Popup.channel;
+        Shell.popup = Popup.channel;
+    }
+    height: 44px;
+    min-width: 110px;
+    preferred-width: 170px;
+    horizontal-stretch: 1;
+    border-radius: 8px;
+    background: pointer.has-hover ? Ink.selected : Ink.well;
+    border-width: (Ink.focus-visible && key.has-focus) ? 2px : 1px;
+    border-color: (Ink.focus-visible && key.has-focus) ? Ink.mustard : pointer.has-hover ? Ink.muted : Ink.menu-outline;
+    opacity: root.enabled ? 1 : 0.5;
+    forward-focus: key;
+    accessible-role: combobox;
+    accessible-label: Locale.t("Channel");
+    accessible-value: label.text;
+    accessible-enabled: root.enabled;
+    accessible-action-expand => { root.open(); }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+
+        label := Text {
+            text: Game.track == "Main" ? Locale.t("The main branch") : Game.track == "Pull request" ? Locale.t("A pull request") : Locale.t(Game.track);
+            color: Ink.text;
+            font-size: 16px;
+            horizontal-stretch: 1;
+            overflow: elide;
+            accessible-role: none;
+        }
+
+        Image {
+            width: 13px;
+            height: 13px;
+            source: @image-url("icons/chevron.svg");
+            colorize: Ink.sand;
+        }
+    }
+
+    key := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if e.text == " " || e.text == Key.Return || e.text == Key.DownArrow { root.open(); return accept; }
+            reject
+        }
+
+        pointer := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { key.focus(); root.open(); }
+        }
+    }
+}
+
 component VersionChoice inherits VerticalLayout {
     private property <bool> pinned: Game.install-tag != "" || Game.update-target != "";
     private property <bool> earlier: !root.pinned && Game.track == "Earlier release";
     private property <bool> pull: !root.pinned && Game.track == "Pull request";
+    private property <bool> offline: !root.pinned && Game.track == "Offline";
     spacing: 5px;
     if root.earlier && Game.build-releases.length == 0: VerticalLayout {
         spacing: 6px;
@@ -276,7 +346,25 @@ component VersionChoice inherits VerticalLayout {
         current-value <=> Game.pull-choice;
         selected(tag) => { Game.number = tag; Game.warning = ""; Game.pending-tag = ""; Game.source-approved = false; }
     }
-    if !root.earlier && !root.pull: BuildValue {
+    // (the builder file picked, its version its own; another one picked from the same dialog)
+    if root.offline: HorizontalLayout {
+        spacing: 10px;
+        // (the dialog it opens gives the focus back here as it closes, not to a menu opened before: no opener)
+        private property <int> restore: Shell.restore-focus;
+        changed restore => { if Shell.opener == Popup.closed { again.focus(); } }
+        BuildValue { value: Game.offline-tag != "" ? Game.offline-tag : Locale.t("Pick the builder file you downloaded."); }
+        again := GameAction {
+            text: Game.offline-tag != "" ? Locale.t("Pick another file") : Locale.t("Pick file");
+            enabled: !Game.busy;
+            clicked => {
+                Shell.opener = Popup.closed;
+                Game.offline-from-menu = false;
+                Game.offline-note = "";
+                Game.offline-dialog = true;
+            }
+        }
+    }
+    if !root.earlier && !root.pull && !root.offline: BuildValue {
         value: root.pinned ? (Game.install-tag != "" ? Game.install-tag : Game.update-target) : Game.pending-tag != "" ? Game.pending-tag : Game.tools-tag != "" ? Game.tools-tag
             : Game.track == "Main" ? Locale.t("Latest main commit") : Game.track == "Nightly" ? Locale.t("Latest nightly build") : Locale.t("Latest stable release");
     }
@@ -525,19 +613,7 @@ export component FilesStep inherits Rectangle {
                                     if Game.install-tag != "" || Game.update-target != "": BuildValue {
                                         value: Locale.t(Game.track);
                                     }
-                                    if Game.install-tag == "" && Game.update-target == "": Dropdown {
-                                        accessible-label: Locale.t("Channel");
-                                        enabled: !Game.busy;
-                                        model: !Game.cpu-prebuilt ? ["Main", "Pull request"] : Game.stable-available ? ["Stable", "Nightly", "Earlier release", "Main", "Pull request"] : ["Nightly", "Earlier release", "Main", "Pull request"];
-                                        current-value <=> Game.track;
-                                        selected(_) => {
-                                            Game.step = GameStep.files;
-                                            Game.warning = "";
-                                            Game.pending-tag = "";
-                                            Game.source-approved = false;
-                                            Game.prepare-tools();
-                                        }
-                                    }
+                                    if Game.install-tag == "" && Game.update-target == "": ChannelField { }
                                 }
                                 BuildField {
                                     name: Locale.t("Version");
@@ -584,7 +660,7 @@ export component FilesStep inherits Rectangle {
                                                 : Game.file-error && !Game.busy ? Locale.t("Check failed")
                                                 : Game.source-path == "" ? Locale.t("Choose a file")
                                                 : Game.warning != "" && (!Game.source-approved || Game.typed-number != Game.confirm-number) ? Locale.t("Review this version")
-                                                : Game.install-tag == "" && Game.track == "Earlier release" && Game.release-choice == "" ? Locale.t("Choose version")
+                                                : Game.install-tag == "" && ((Game.track == "Earlier release" && Game.release-choice == "") || (Game.track == "Offline" && Game.offline-tag == "")) ? Locale.t("Choose version")
                                                 : Game.install-tag == "" && Game.track == "Pull request" && Game.number == "" ? Locale.t("Choose an open pull request")
                                                 : Locale.t("File selected");
                                             color: root.checked ? Ink.sage : Game.file-error ? Ink.russet : Ink.sand;

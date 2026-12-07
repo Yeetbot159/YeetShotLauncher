@@ -2382,5 +2382,18 @@
   "The launcher moves into this folder, with your profiles, saves, mods, installed versions and cache. Nothing is removed from where they are now until the copy is checked. The launcher then restarts from the new folder.": "런처가 프로필, 세이브, 모드, 설치된 버전, 캐시와 함께 이 폴더로 이동합니다. 복사본 확인이 끝날 때까지 현재 위치에서는 아무것도 삭제되지 않습니다. 그런 다음 런처가 새 폴더에서 다시 시작됩니다.",
   "The launcher moves to the standard place for this account, with your profiles, saves, mods, installed versions and cache. Nothing is removed from this folder until the copy is checked. The launcher then restarts as the installed launcher.": "런처가 프로필, 세이브, 모드, 설치된 버전, 캐시와 함께 이 계정의 표준 위치로 이동합니다. 복사본 확인이 끝날 때까지 이 폴더에서는 아무것도 삭제되지 않습니다. 그런 다음 런처가 설치된 런처로 다시 시작됩니다.",
   "Wait for the current operation to finish, and close the game, before moving the launcher.": "진행 중인 작업이 끝나기를 기다리고 게임을 닫은 뒤 런처를 이동하세요.",
-  "{0} of {1} copied": "{1} 중 {0} 복사됨"
+  "{0} of {1} copied": "{1} 중 {0} 복사됨",
+  "Checking the builder…": "빌더 확인 중…",
+  "Choose the builder you downloaded": "다운로드한 빌더 선택",
+  "Download Longshot's builder from its releases page, on this PC or another, then pick the file here. The launcher reads its version from the file and installs it without the internet.": "릴리스 페이지에서 Longshot의 빌더를 이 PC나 다른 PC로 다운로드한 다음 여기에서 파일을 선택하세요. 런처가 파일에서 버전을 읽고 인터넷 없이 설치합니다.",
+  "OFFLINE": "오프라인",
+  "Offline": "오프라인",
+  "Open the releases page": "릴리스 페이지 열기",
+  "Pick another file": "다른 파일 선택",
+  "Pick file": "파일 선택",
+  "Pick the builder file you downloaded.": "다운로드한 빌더 파일을 선택하세요.",
+  "THE FILE FOR THIS PC": "이 PC용 파일",
+  "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "프로그램 자체입니다. 옆에 있는 .json, .zip, .zst-patch 또는 심볼 파일이 아닙니다.",
+  "Use a builder you downloaded": "다운로드한 빌더 사용",
+  "Use a builder you downloaded.": "다운로드한 빌더를 사용합니다."
 }

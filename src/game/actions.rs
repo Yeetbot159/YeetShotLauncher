@@ -184,7 +184,7 @@ pub fn bind(ui: &MainWindow, home_dir: PathBuf) -> super::preload::Downloads {
             ensure!(
                 matches!(
                     track.as_str(),
-                    "Stable" | "Nightly" | "Earlier release" | "Main" | "Pull request"
+                    "Stable" | "Nightly" | "Earlier release" | "Main" | "Pull request" | "Offline"
                 ),
                 "Unknown release channel."
             );
@@ -229,6 +229,7 @@ pub fn bind(ui: &MainWindow, home_dir: PathBuf) -> super::preload::Downloads {
 }
 
 fn bind_builder(game: &Game<'_>, session: &Rc<Bindings>) {
+    game.on_pick_offline(session.action(super::offline::pick));
     game.on_prepare_tools(session.action(|window, home, work| {
         keep_offered_streamline(&window.global::<Game>(), cfg!(windows));
         super::preload::start(window, home, work);
@@ -334,6 +335,7 @@ fn wizard_channel(g: &Game<'_>) -> super::channel::Channel {
         "Main" => Channel::Main,
         "Pull request" => Channel::PullRequest,
         "Earlier release" => Channel::from_prefix(&g.get_release_choice()),
+        "Offline" => Channel::from_prefix(&g.get_offline_tag()),
         _ => Channel::Stable,
     }
 }

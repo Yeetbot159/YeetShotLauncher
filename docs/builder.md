@@ -32,6 +32,22 @@ first ([pull request builds](pull-requests.md#what-happens-step-by-step)), asks 
 `from-source --self` on it, which makes the version folder of that builder (the one command `invoke` makes for a builder it
 built itself). A commit too old for that is refused, saying so. The finished version folder is called with the commands above like any other.
 
+## A builder picked from disk (Offline)
+
+**Offline**, last in **Add version**'s menu and in the Build page's **Channel** list, installs a release's builder the
+player downloaded from [Longshot's releases page](https://git.magicbean.dev/MagicBeanDev/Longshot/releases) themselves
+(`longshot-builder-<tag>-linux-x64`, or `-windows-x64.exe`), with no network. Its dialog says where to get one; **Pick
+file** opens the system's file picker (`src/game/offline.rs`).
+
+The file is copied into the builder cache (the player's own is left as it is), made executable, and asked for `info`. Its
+version is the file's own answer, never its name: a release (`version.tag`, stable or nightly) of protocol 2 for this
+system, else it is refused, saying why. It is not checked against the release's signed `SHA256SUMS` (it has none beside
+it). The copy then goes into `downloads/<tag>/` with the release record a download writes (its size and SHA-256 as read,
+`"offline": true`), unless that release's builder is there already. From there the Build page's preload and the install
+take it as they take a prefetched download, and the version is that release's, updated like any other once the
+network is back. Choosing Offline in the Channel list and closing its dialog with nothing picked leaves the channel as it
+was.
+
 ## Old builders
 
 The launcher asks a version's builder for `info` once (remembered until the program changes) and reads its `protocol`.

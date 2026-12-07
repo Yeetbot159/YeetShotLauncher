@@ -539,6 +539,18 @@ fn copy_prefetch(source: &Path, dest: &Path, tag: &str, cancel: &Cancel) -> Resu
 
 pub(super) fn download_folder(ctx: &Context, tag: &str) -> Result<PathBuf> {
     ensure!(valid_name(tag), "Invalid release tag.");
+    let mut folder = downloads_root(ctx)?;
+    folder.push(tag);
+    ensure!(
+        !fsx::linked_location(&folder)?,
+        "The builder cannot download through the folder link at {}. Choose a different cache folder in Data and cache folders.",
+        home::display(&folder)
+    );
+    Ok(folder)
+}
+
+/// The folder the releases' downloads go in, one folder each ([`download_folder`]): the builder cache's `downloads`.
+pub(super) fn downloads_root(ctx: &Context) -> Result<PathBuf> {
     let root = ctx.cache.parent().context("Missing cache folder.")?;
     let cache_name = ctx
         .cache
@@ -549,7 +561,7 @@ pub(super) fn download_folder(ctx: &Context, tag: &str) -> Result<PathBuf> {
     // The configured cache can live at a linked location. The directories the
     // launcher manages inside it must stay on that resolved path.
     let mut folder = root;
-    for name in [cache_name, "downloads".as_ref(), tag.as_ref()] {
+    for name in [cache_name, "downloads".as_ref()] {
         folder.push(name);
         ensure!(
             !fsx::linked_location(&folder)?,

@@ -2382,5 +2382,18 @@
   "The launcher moves into this folder, with your profiles, saves, mods, installed versions and cache. Nothing is removed from where they are now until the copy is checked. The launcher then restarts from the new folder.": "ランチャーをプロファイル、セーブ、MOD、インストール済みバージョン、キャッシュと一緒にこのフォルダへ移動します。コピーの確認が終わるまで、現在の場所からは何も削除されません。その後、ランチャーは新しいフォルダから再起動します。",
   "The launcher moves to the standard place for this account, with your profiles, saves, mods, installed versions and cache. Nothing is removed from this folder until the copy is checked. The launcher then restarts as the installed launcher.": "ランチャーをプロファイル、セーブ、MOD、インストール済みバージョン、キャッシュと一緒にこのアカウントの標準の場所へ移動します。コピーの確認が終わるまで、このフォルダからは何も削除されません。その後、ランチャーはインストール版として再起動します。",
   "Wait for the current operation to finish, and close the game, before moving the launcher.": "実行中の処理が終わるのを待ち、ゲームを閉じてからランチャーを移動してください。",
-  "{0} of {1} copied": "{1} 中 {0} をコピー済み"
+  "{0} of {1} copied": "{1} 中 {0} をコピー済み",
+  "Checking the builder…": "ビルダーを確認しています…",
+  "Choose the builder you downloaded": "ダウンロードしたビルダーを選択",
+  "Download Longshot's builder from its releases page, on this PC or another, then pick the file here. The launcher reads its version from the file and installs it without the internet.": "Longshot のビルダーをリリースページから(この PC でも別の PC でも)ダウンロードし、ここでそのファイルを選んでください。ランチャーはファイルからバージョンを読み取り、インターネットなしでインストールします。",
+  "OFFLINE": "オフライン",
+  "Offline": "オフライン",
+  "Open the releases page": "リリースページを開く",
+  "Pick another file": "別のファイルを選ぶ",
+  "Pick file": "ファイルを選ぶ",
+  "Pick the builder file you downloaded.": "ダウンロードしたビルダーのファイルを選んでください。",
+  "THE FILE FOR THIS PC": "この PC 用のファイル",
+  "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "プログラム本体です。隣にある .json、.zip、.zst-patch、シンボルのファイルではありません。",
+  "Use a builder you downloaded": "ダウンロードしたビルダーを使う",
+  "Use a builder you downloaded.": "ダウンロードしたビルダーを使います。"
 }

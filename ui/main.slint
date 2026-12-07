@@ -3,6 +3,7 @@ import { Avatar } from "widgets.slint";
 import { StopBuildDialog } from "game.slint";
 import { Pressable } from "widgets.slint";
 import { LauncherChannelDialog } from "launcher-channel-dialog.slint";
+import { OfflineDialog } from "offline-dialog.slint";
 import { OldCpuDialog } from "old-cpu-dialog.slint";
 
 import { BuildLogDialog } from "build-log-dialog.slint";
@@ -265,7 +266,7 @@ export component MainWindow inherits Window {
             root.notice = "";
         }
     }
-    out property <bool> modal-open: Updates.channel-prompt || GraphicsDriver.open || StorageReview.open || Game.mod-trust-review != "" || Mods.review-open || Game.confirming-removal
+    out property <bool> modal-open: Game.offline-dialog || Updates.channel-prompt || GraphicsDriver.open || StorageReview.open || Game.mod-trust-review != "" || Mods.review-open || Game.confirming-removal
         || Game.show-log || Game.folders-open || Game.license != "" || Players.prompt != ""
         || Preferences.changing-folder || Preferences.relocating || Preferences.romfs-open || Preferences.dlss5-replace != "" || Updates.applying || root.asking-to-stop;
     private property <bool> shortcuts-available: !root.header-disabled && Shell.popup == Popup.closed && !Game.show-notes && !Updates.show-notes;
@@ -583,6 +584,7 @@ export component MainWindow inherits Window {
             confirm-review => { Preferences.dlss5-answer(true); }
         }
         if Updates.channel-prompt: LauncherChannelDialog { }
+        if Game.offline-dialog: OfflineDialog { }
         if GraphicsDriver.open: GraphicsDriverDialog { }
         if Game.cpu-notice: OldCpuDialog { }
         if StorageReview.open: StorageReviewDialog { }

@@ -168,6 +168,15 @@ export global Game {
     in-out property <bool> source-approved;
     in-out property <string> install-tag;
     in-out property <string> release-choice;
+    // Offline: a builder the player downloaded, picked from disk. Its release's tag (from the file itself, once
+    // picked); the dialog that says where to get one; opened from the Add version menu (else the Build page's Channel
+    // field, whose channel changes only once a file is picked); the pick being checked, and what it said.
+    in-out property <string> offline-tag;
+    in-out property <bool> offline-dialog;
+    in-out property <bool> offline-from-menu;
+    in-out property <bool> offline-busy;
+    in-out property <string> offline-note;
+    callback pick-offline();
     in-out property <string> language: "en-US";
     in-out property <[string]> languages;
     // (each of languages by its own name, in the same order: what the Game language dropdowns show)

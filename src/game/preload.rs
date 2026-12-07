@@ -25,7 +25,7 @@ impl Drop for Downloads {
     }
 }
 
-fn spawn(work: &SharedWork, cancel: Cancel, task: impl FnOnce(Cancel) + Send + 'static) {
+pub(super) fn spawn(work: &SharedWork, cancel: Cancel, task: impl FnOnce(Cancel) + Send + 'static) {
     let token = cancel.clone();
     let worker = thread::spawn(move || task(token));
     let mut state = work.guard();
@@ -62,6 +62,8 @@ pub(super) fn start(ui: &MainWindow, home: &Path, work: &SharedWork) {
         Some(explicit)
     } else if track == "Earlier release" {
         Some(global.get_release_choice().to_string()).filter(|tag| super::selectable_release(tag))
+    } else if track == super::offline::TRACK {
+        Some(global.get_offline_tag().to_string()).filter(|tag| super::selectable_release(tag))
     } else {
         cached
     };
@@ -72,7 +74,12 @@ pub(super) fn start(ui: &MainWindow, home: &Path, work: &SharedWork) {
         global.set_tools_busy(false);
         global.set_tools_tag("".into());
         global.set_tools_note(
-            crate::i18n::now("Review the selected version before downloading its tools.").into(),
+            if track == super::offline::TRACK {
+                crate::i18n::now("Pick the builder file you downloaded.")
+            } else {
+                crate::i18n::now("Review the selected version before downloading its tools.")
+            }
+            .into(),
         );
         return;
     }

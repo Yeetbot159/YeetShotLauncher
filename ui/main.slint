@@ -12,6 +12,7 @@ import { StorageReview, StorageReviewDialog } from "storage.slint";
 import { LaunchPage } from "launch.slint";
 import { FolderChangeDialog } from "folder-change.slint";
 import { RomfsDialog } from "romfs-dialog.slint";
+import { RelocateDialog } from "relocate-dialog.slint";
 import { ModalLayer, DialogCard, DialogBody, DialogTitle } from "modal-layer.slint";
 import { Palette } from "std-widgets.slint";
 import { ScrollView as NativeScrollView } from "std-widgets.slint";
@@ -41,6 +42,7 @@ import {
     SettingsPage,
     SettingsGroup,
     FolderStage,
+    RelocateStage,
     SettingToggle,
     DiskGroup,
     DiskPart,
@@ -69,6 +71,7 @@ export {
     Preferences,
     SettingsGroup,
     FolderStage,
+    RelocateStage,
     Updates,
     GraphicsDriver,
     DriverStep,
@@ -254,7 +257,7 @@ export component MainWindow inherits Window {
     in-out property <bool> controller-active;
     out property <bool> editing-text: Ink.editing-text;
     changed page => { Ink.editing-text = false; Shell.news-open = false; }
-    out property <bool> navigation-locked: (root.page == Page.launch && Game.show-log) || (root.page == Page.build && Game.folders-open) || Game.busy || Players.busy || Mods.busy || Preferences.cleaning || Preferences.changing-folder || Preferences.romfs-running || Preferences.dlss5-busy || Updates.applying;
+    out property <bool> navigation-locked: (root.page == Page.launch && Game.show-log) || (root.page == Page.build && Game.folders-open) || Game.busy || Players.busy || Mods.busy || Preferences.cleaning || Preferences.changing-folder || (Preferences.relocating && Preferences.relocate-stage != RelocateStage.done) || Preferences.romfs-running || Preferences.dlss5-busy || Updates.applying;
     // A notice about the running operation (busy_notice in main.rs) goes once nothing runs; any other notice set since stays.
     in property <string> busy-notice;
     changed navigation-locked => {
@@ -264,7 +267,7 @@ export component MainWindow inherits Window {
     }
     out property <bool> modal-open: Updates.channel-prompt || GraphicsDriver.open || StorageReview.open || Game.mod-trust-review != "" || Mods.review-open || Game.confirming-removal
         || Game.show-log || Game.folders-open || Game.license != "" || Players.prompt != ""
-        || Preferences.changing-folder || Preferences.romfs-open || Preferences.dlss5-replace != "" || Updates.applying || root.asking-to-stop;
+        || Preferences.changing-folder || Preferences.relocating || Preferences.romfs-open || Preferences.dlss5-replace != "" || Updates.applying || root.asking-to-stop;
     private property <bool> shortcuts-available: !root.header-disabled && Shell.popup == Popup.closed && !Game.show-notes && !Updates.show-notes;
     private property <Page> home-destination: Game.playing ? Page.launch : Page.home;
     private property <bool> mods-grabbed: root.page == Page.mods && Mods.grabbing;
@@ -592,6 +595,7 @@ export component MainWindow inherits Window {
             stop => { root.stop-confirmed(); }
         }
         if Preferences.changing-folder: FolderChangeDialog { }
+        if Preferences.relocating: RelocateDialog { }
         if Preferences.romfs-open: RomfsDialog { }
         // The folders dialog dims the notice bar below it, so what a folder change says while the dialog is open is shown
         // here instead, in the bar's place and in front of the dialog.

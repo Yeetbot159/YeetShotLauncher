@@ -149,15 +149,7 @@ impl Places {
             }
         }
         shortcuts::refresh_game(&self.exe, false)?;
-        if self.link.is_file() && shortcuts::owns(&self.link, &self.exe).unwrap_or(false) {
-            crate::fsx::remove_file_if_present(&self.link)?;
-        }
-        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        match hkcu.delete_subkey_all(ENTRY) {
-            Ok(()) => {}
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e.into()),
-        }
+        self.unregister()?;
         for suffix in [
             ".old",
             ".new",
@@ -183,6 +175,33 @@ if (-not (Get-ChildItem -LiteralPath $dir -Force)) { [IO.Directory]::Delete($dir
         .spawn()?;
         Ok(())
     }
+
+    /// The Start menu shortcut and the Apps & features entry of this installation.
+    fn unregister(&self) -> Result<()> {
+        if self.link.is_file() && shortcuts::owns(&self.link, &self.exe).unwrap_or(false) {
+            crate::fsx::remove_file_if_present(&self.link)?;
+        }
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        match hkcu.delete_subkey_all(ENTRY) {
+            Ok(()) => {}
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+        }
+        Ok(())
+    }
+}
+
+pub(super) fn installed_program() -> Result<PathBuf> {
+    Ok(Places::resolve()?.exe)
+}
+
+/// The installed program moved: its game shortcuts were already taken over by the new copy.
+pub(super) fn forget(program: &Path) -> Result<()> {
+    let places = Places::resolve()?;
+    if same_file(program, &places.exe) {
+        places.unregister()?;
+    }
+    Ok(())
 }
 
 pub(super) fn same_file(a: &Path, b: &Path) -> bool {

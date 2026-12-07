@@ -21,7 +21,7 @@
 | --- | --- |
 | [Download the Windows launcher](https://longshot.magicbean.dev/download/launcher/windows) and open it. | [Download the AppImage](https://longshot.magicbean.dev/download/launcher/linux), make it executable, then open it. |
 
-On first launch, choose **Install** to add Longshot to your account’s applications menu and use the usual data and cache locations. Choose **Run portable** to keep `Longshot/data` and `Longshot/cache` beside the download. On Linux, Install places the AppImage in `~/.local/share/longshot` (or `$XDG_DATA_HOME/longshot`). Move the whole portable `Longshot` folder with the executable when using portable mode. Its hidden `.portable` marker remembers the choice.
+On first launch, choose **Install** to add Longshot to your account’s applications menu and use the usual data and cache locations. Choose **Run portable** to keep `Longshot/data` and `Longshot/cache` beside the download. On Linux, Install places the AppImage in `~/.local/share/longshot` (or `$XDG_DATA_HOME/longshot`). Move the whole portable `Longshot` folder with the executable when using portable mode. Its hidden `.portable` marker remembers the choice. To change your mind later, use **Settings → Launcher → Convert to portable…** on an installed copy, or **Install…** on a portable one: the launcher moves itself and everything it keeps, then restarts from its new place.
 
 An in-place update keeps your install choice and starts from the same location. Opening a newer download on the same channel upgrades a recognized installed copy. Opening an equal or older download opens the installed copy. To switch tracks, use **Settings → Launcher**.
 

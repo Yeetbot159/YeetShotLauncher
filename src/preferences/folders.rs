@@ -24,6 +24,22 @@ fn say(ui: &MainWindow, text: impl Into<SharedString>) {
     }
 }
 
+/// Whether something running uses the launcher's folders, or the game is open.
+pub(super) fn busy(ui: &MainWindow) -> bool {
+    let p = ui.global::<Preferences>();
+    let game = ui.global::<Game>();
+    p.get_changing_folder()
+        || p.get_relocating()
+        || p.get_cleaning()
+        || game.get_busy()
+        || game.get_playing()
+        || game.get_tools_busy()
+        || ui.global::<crate::Players>().get_busy()
+        || ui.global::<crate::Mods>().get_busy()
+        || ui.global::<crate::Mods>().get_loading()
+        || ui.global::<crate::Updates>().get_applying()
+}
+
 pub(crate) fn bind(
     ui: &MainWindow,
     home: &Path,
@@ -38,18 +54,8 @@ pub(crate) fn bind(
     prefs.on_folder(move |key, reset| {
         let Some(ui) = weak.upgrade() else { return };
         let p = ui.global::<Preferences>();
-        let game = ui.global::<Game>();
         p.set_folder_notice(SharedString::new());
-        if p.get_changing_folder()
-            || p.get_cleaning()
-            || game.get_busy()
-            || game.get_playing()
-            || game.get_tools_busy()
-            || ui.global::<crate::Players>().get_busy()
-            || ui.global::<crate::Mods>().get_busy()
-            || ui.global::<crate::Mods>().get_loading()
-            || ui.global::<crate::Updates>().get_applying()
-        {
+        if busy(&ui) {
             say(
                 &ui,
                 crate::i18n::now(

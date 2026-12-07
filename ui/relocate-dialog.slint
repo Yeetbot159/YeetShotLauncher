@@ -1,0 +1,69 @@
+import { PathHint } from "settings-row.slint";
+import { ModalLayer, DialogCard, DialogBody, DialogTitle, DialogActions, DialogAction } from "modal-layer.slint";
+import { Ink, Locale, ProgressBar } from "widgets.slint";
+import { Preferences, RelocateStage } from "settings-model.slint";
+
+// Settings › Launcher › Convert to portable… or Install…: what moves and where, the copy's progress, then a restart
+// the player cannot skip: this launcher's files are about to go.
+export component RelocateDialog inherits ModalLayer {
+    private property <bool> install: Preferences.relocation == "install";
+    private property <RelocateStage> stage: Preferences.relocate-stage;
+    private property <bool> copying: stage == RelocateStage.copying || stage == RelocateStage.cancelling;
+    dismissed => { if root.stage == RelocateStage.review { Preferences.cancel-relocate(); } }
+    wrap-focus(_) => { if action.enabled { action.focus(); } else { root.focus(); } }
+
+    DialogCard {
+        viewport-width: root.width;
+        viewport-height: root.height;
+        dialog-max-width: 680px;
+        content-height: body.preferred-height;
+
+        body := DialogBody {
+            DialogTitle {
+                text: root.stage == RelocateStage.review ? (root.install ? Locale.t("Install this launcher?") : Locale.t("Convert to a portable launcher?"))
+                    : root.stage == RelocateStage.cancelling ? Locale.t("Cancelling…")
+                    : root.stage == RelocateStage.done ? Locale.t("Restart the launcher")
+                    : root.install ? Locale.t("Installing the launcher…") : Locale.t("Converting to portable…");
+            }
+            Text {
+                text: root.stage == RelocateStage.done
+                    ? Locale.t("Everything is copied and checked. The launcher restarts from its new place, and removes the old files once it has started.")
+                    : root.install
+                    ? Locale.t("The launcher moves to the standard place for this account, with your profiles, saves, mods, installed versions and cache. Nothing is removed from this folder until the copy is checked. The launcher then restarts as the installed launcher.")
+                    : Locale.t("The launcher moves into this folder, with your profiles, saves, mods, installed versions and cache. Nothing is removed from where they are now until the copy is checked. The launcher then restarts from the new folder.");
+                wrap: word-wrap;
+                color: Ink.sand;
+            }
+            VerticalLayout {
+                spacing: 3px;
+                Text { text: root.install ? Locale.t("Launcher") : Locale.t("Folder"); color: Ink.muted; font-size: 13px; }
+                PathHint { path: Preferences.relocate-to; }
+            }
+            if root.copying: ProgressBar {
+                fraction: Preferences.relocate-progress;
+            }
+            if root.copying: Text {
+                text: Preferences.relocate-detail;
+                color: Ink.muted;
+                font-size: 13px;
+            }
+
+            DialogActions {
+                action := DialogAction {
+                    label: root.stage == RelocateStage.done ? Locale.t("Restart") : Locale.t("Cancel");
+                    primary: root.stage == RelocateStage.done;
+                    enabled: root.stage != RelocateStage.cancelling;
+                    init => { self.focus(); }
+                    clicked => {
+                        if root.stage == RelocateStage.done { Preferences.restart-relocated(); } else { Preferences.cancel-relocate(); }
+                    }
+                }
+                if root.stage == RelocateStage.review: DialogAction {
+                    label: root.install ? Locale.t("Install") : Locale.t("Convert");
+                    primary: true;
+                    clicked => { Preferences.apply-relocate(); }
+                }
+            }
+        }
+    }
+}

@@ -68,7 +68,7 @@ impl Menu {
             .is_some_and(|target| same_program(&target, program))
     }
 
-    fn remove_for(&self, program: &Path) -> Result<()> {
+    pub(crate) fn remove_for(&self, program: &Path) -> Result<()> {
         ensure!(
             self.belongs_to(program),
             "This copy does not own the applications-menu entry."

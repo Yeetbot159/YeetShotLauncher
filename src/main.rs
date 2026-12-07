@@ -190,6 +190,13 @@ fn window(root: PathBuf, folder: Option<PathBuf>) -> Result<()> {
         }
         return Ok(());
     };
+    // This launcher moved itself: the copy it moved to starts instead. An interrupted move is undone.
+    if let Some((program, args)) = folders::relocate::recover(&root)? {
+        drop(instance);
+        return update::start_launcher(&program, args);
+    }
+    // The copy a move made: the originals go now, before anything here writes to the copies.
+    let moved = folders::relocate::finish_at_start(&root);
     diagnostics::start(&root, false);
     folders::resume_move(&root)?;
     renderer::choose();
@@ -207,6 +214,9 @@ fn window(root: PathBuf, folder: Option<PathBuf>) -> Result<()> {
     renderer::log_choice();
     slint::set_xdg_app_id("longshot-launcher")?;
     notice(&ui, update::recover_after_lock());
+    if let Some(message) = moved {
+        ui.set_notice(message.into());
+    }
     notice(
         &ui,
         game::registry::prepare(&root, home::is_portable(&root)),
@@ -538,10 +548,17 @@ fn run(show_error_dialog: &mut bool) -> Result<()> {
             profile,
             launcher_home,
         } => {
+            let explicit = launcher_home.is_some();
             let root = match launcher_home {
                 Some(root) => root,
                 None => home::resolve()?,
             };
+            // Held while this shortcut prepares and plays: a move of this launcher waits for it,
+            // and once one has committed, the moved copy plays instead.
+            let launch = folders::relocate::launching(&root)?;
+            if !explicit && let Some((program, _)) = folders::relocate::moved_to(&root) {
+                return update::start_launcher(&program, args);
+            }
             diagnostics::start(&root, true);
             if let Some(_guard) = home::acquire(&root)? {
                 folders::resume_move(&root)?;
@@ -561,6 +578,8 @@ fn run(show_error_dialog: &mut bool) -> Result<()> {
             let folder = folder.filter(|folder| !game::is_stable_build(&root, folder));
             // The stable launcher's shortcut, before a version is built here: open the launcher to build one.
             if folder.is_none() && !game::has_versions(&root) {
+                // No game starts: the window may move this launcher, which waits on the lease.
+                drop(launch);
                 return window(root, None);
             }
             let session = game::play(&root, folder.as_deref(), profile.as_deref(), |grant| {

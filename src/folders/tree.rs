@@ -117,15 +117,37 @@ pub(super) fn has_workspace_data(root: &Path) -> Result<bool> {
     Ok(false)
 }
 
+/// What one move's copies share: the builder locks they hold until the originals go, the files
+/// already copied that a later hard link to the same file can reuse, and who hears the bytes.
+pub(super) struct Copies<'a> {
+    pub locks: Vec<crate::home::FileLease>,
+    hardlinks: std::collections::HashMap<(u64, u64), PathBuf>,
+    progress: &'a mut dyn FnMut(u64),
+}
+
+impl<'a> Copies<'a> {
+    pub fn new(progress: &'a mut dyn FnMut(u64)) -> Self {
+        Self {
+            locks: Vec::new(),
+            hardlinks: Default::default(),
+            progress,
+        }
+    }
+}
+
 pub(super) fn copy(
     src: &Path,
     dst: &Path,
     final_path: &Path,
     entries: &[super::Entry],
     cancel: &AtomicBool,
-    locks: &mut Vec<crate::home::FileLease>,
-    hardlinks: &mut std::collections::HashMap<(u64, u64), PathBuf>,
+    copies: &mut Copies,
 ) -> Result<()> {
+    let Copies {
+        locks,
+        hardlinks,
+        progress,
+    } = copies;
     let mut directories = vec![(src.to_owned(), dst.to_owned())];
     let mut modes = Vec::new();
     while let Some((from, to)) = directories.pop() {
@@ -158,11 +180,14 @@ pub(super) fn copy(
                         })?,
                     );
                 }
-                if fs::hard_link(&old, &new).is_err() {
+                if fs::hard_link(&old, &new).is_ok() {
+                    progress(meta.len());
+                } else {
                     let key = hard_link_id(&old, &meta);
                     if let Some(earlier) = key.and_then(|key| hardlinks.get(&key))
                         && fs::hard_link(earlier, &new).is_ok()
                     {
+                        progress(meta.len());
                         continue;
                     }
                     let mut from = fs::File::open(&old)?;
@@ -175,6 +200,7 @@ pub(super) fn copy(
                             break;
                         }
                         to.write_all(&buf[..n])?;
+                        progress(n as u64);
                     }
                     to.set_modified(meta.modified()?)?;
                     to.set_permissions(meta.permissions())?;

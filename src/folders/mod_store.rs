@@ -143,8 +143,7 @@ pub(crate) fn ensure(cache: &Path, data: &Path) -> Result<()> {
             &target,
             &[],
             &cancel,
-            &mut Vec::new(),
-            &mut Default::default(),
+            &mut tree::Copies::new(&mut |_| {}),
         )?;
         crate::fsx::rename_new(&copy, &target)?;
     }

@@ -101,6 +101,19 @@ impl Places {
     }
 }
 
+pub(super) fn installed_program() -> Result<PathBuf> {
+    Ok(Places::new(&crate::home::system_data_folder()?).program)
+}
+
+pub(super) fn forget(program: &Path) -> Result<()> {
+    let menu = Menu::in_directory(&crate::home::system_data_folder()?);
+    if menu.belongs_to(program) {
+        menu.remove_for(program)?;
+    }
+    crate::fsx::remove_file_if_present(&beside(program, ".version"))?;
+    Ok(())
+}
+
 fn updated_appimage(path: &Path) -> bool {
     let backup = beside(path, ".old");
     if !crate::players::is_file(&backup) {
@@ -144,9 +157,13 @@ pub(super) fn startup(current: &Path, args: &[OsString]) -> Result<bool> {
     let receipt = beside(destination, ".version");
     if destination.canonicalize().is_ok_and(|path| path == current) {
         if explicit {
-            places
-                .menu
-                .register_install(destination, &[&places.previous])?;
+            // Installed by moving a portable copy: that copy's own menu entry is this one's to take.
+            let moved_from = crate::home::Installed::locate().ok().and_then(|installed| {
+                crate::folders::relocate::moved_from_program(&installed.control)
+            });
+            let mut prior = vec![places.previous.as_path()];
+            prior.extend(moved_from.as_deref());
+            places.menu.register_install(destination, &prior)?;
         }
         if !fs::read_to_string(&receipt).is_ok_and(|version| version.trim() == own_tag()) {
             crate::desktop::write(&receipt, format!("{}\n", own_tag()).as_bytes(), false)?;

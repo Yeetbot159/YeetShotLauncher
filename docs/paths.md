@@ -27,6 +27,44 @@ version. On the first start of a newer game, the recordings, screenshots, mouse 
 installed user folder are copied into the profile's, and kept where they were. DLSS 5 files added before stay in
 `%LOCALAPPDATA%\Longshot\ngx`, where games still find them.
 
+### Switching between installed and portable
+
+**Settings → Launcher → Convert to portable…** moves an installed launcher into a folder you choose, and **Install…**
+moves a portable one to the installed places above. The program, the settings and logs, profiles, saves, mods, installed
+versions, save backups, NFC tags, the builder's cache and shader store and, on Windows, DLSS 5 files (`ngx`) and the
+sandbox's record go into the other column of the table. A folder chosen for the data or cache in Settings is moved
+too, and the new copy follows its own layout again. DLSS 5 files or a sandbox record the new place already has are
+kept, and so are the old ones, where they were. The folder must hold links (not FAT32 or exFAT).
+
+The move is a transaction:
+
+1. Everything is copied into hidden `.longshot-relocate-*` stages beside its destination and compared with the
+   originals, which stay where they are. This account's record of the move, `longshot-moves/<token>.json` in the
+   account's application data folder (`~/.local/share`, `%LOCALAPPDATA%`), lists everything the move creates, folders
+   it made room in included: cancelling, a failure or, at the next start, a crash removes exactly that.
+   `relocating.json` in the launcher folder only names the record.
+2. The commit: the record lists each original and its verified copy as they were when copied (their files' names,
+   sizes and times; a version's ownership marker, which the move writes again, aside), the record is marked committed,
+   and `moved-from.json` in the new folder and `moved-to.json` in the old one name it. From then on Cancel is refused, and the old program and the game's shortcuts start the new copy instead. A game
+   shortcut holds `.launch.lock` in the launcher folder while it prepares and plays: the move waits for it to commit,
+   and the cleanup for it to end.
+3. The new copy's next start, before anything writes to its files, checks that this account's record names the move
+   from the old folder to this one, waits for the old launcher to close (its own lock) and for no game to use the old
+   files, then removes each original only if it and its copy are both unchanged since the copy: otherwise it is kept
+   where it was, and the player is told. Then the game's shortcuts are pointed at the new program, and the old program
+   and, for an installed launcher, its applications-menu or Start menu entry and uninstall entry go. What it cannot
+   finish yet (a locked file, a shortcut it could not update) stays in the record for the next start. Where an original
+   is set aside is recorded before it is moved there, and that it was checked before any of it is removed, so a crash
+   or a removal stopped halfway resumes from there.
+
+A journal, handoff or receipt the account has no record of, such as one that came with a portable folder copied from
+someone else, is set aside: nothing it names is removed or started.
+
+Only what the move copied is removed: a folder it emptied goes, any other file stays. The stable launcher's own
+settings in the shared launcher folder stay for it, and an installed launcher folder keeps its `launcher.lock`. Steam
+tiles still name the old places: add them again from Settings. What the game itself writes to the installed places
+(its user folder) stays there, as for any portable copy.
+
 ## Written outside a portable folder
 
 | What | Where | Why |

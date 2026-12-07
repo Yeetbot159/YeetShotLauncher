@@ -567,7 +567,7 @@ fn inspect_library(ui: &MainWindow, root: &Path) -> Result<()> {
 }
 
 #[cfg(test)]
-fn fake_version(folder: &std::path::Path) -> std::io::Result<()> {
+pub(crate) fn fake_version(folder: &std::path::Path) -> std::io::Result<()> {
     std::fs::create_dir_all(folder.join("builds/default"))?;
     std::fs::write(folder.join(process::executable()), [])
 }

@@ -1,12 +1,14 @@
 //! On-disk portable layouts, from the stable launcher through the two-folder layout.
 use super::*;
-fn portable_executable() -> Option<PathBuf> {
+/// The launcher's own file: the AppImage on Linux, the program on Windows.
+pub(crate) fn portable_executable() -> Option<PathBuf> {
     variable("LONGSHOT_LAUNCHER_EXE")
         .or_else(|| variable("APPIMAGE"))
         .or_else(|| std::env::current_exe().ok())
 }
 
-fn reserved(container: &Path) -> bool {
+/// A `Longshot` folder a portable copy must not claim: the installed launcher's own places.
+pub(crate) fn reserved(container: &Path) -> bool {
     let same = |candidate: PathBuf| {
         #[cfg(windows)]
         {

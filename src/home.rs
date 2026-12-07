@@ -85,7 +85,9 @@ pub fn resolve() -> Result<PathBuf> {
 mod portable;
 mod stable_prefs;
 use portable::portable_home;
-pub(crate) use portable::{enable_portable, is_portable, portable_at};
+pub(crate) use portable::{
+    enable_portable, is_portable, portable_at, portable_executable, reserved,
+};
 pub(crate) use stable_prefs::link_from_stable;
 
 /// Resolve owned versions within the current portable copy. Repair missing game
@@ -235,7 +237,7 @@ pub fn patch_settings(home: &Path, patch: &Value) -> Result<()> {
 pub(crate) type Instance = FileLease;
 
 #[cfg(unix)]
-fn lock_instance(home: &Path) -> Result<Option<Instance>> {
+pub(crate) fn lock_instance(home: &Path) -> Result<Option<Instance>> {
     fs::create_dir_all(home)?;
     let file = File::options()
         .create(true)
@@ -265,7 +267,7 @@ impl Drop for Instance {
 }
 
 #[cfg(windows)]
-fn lock_instance(home: &Path) -> Result<Option<Instance>> {
+pub(crate) fn lock_instance(home: &Path) -> Result<Option<Instance>> {
     use sha2::{Digest, Sha256};
     use windows_sys::Win32::{Foundation::*, System::Threading::*};
     fs::create_dir_all(home)?;
@@ -321,19 +323,39 @@ fn installed_folders(control: &Path) -> Option<(PathBuf, PathBuf)> {
     if variable("LONGSHOT_LAUNCHER_HOME").is_some() || is_portable(control) {
         return None;
     }
-    let base = system_data_folder().ok()?;
-    #[cfg(windows)]
-    {
-        (base.join("LongshotLauncher") == control)
-            .then(|| (base.join("Longshot/data"), base.join("Longshot/cache")))
-    }
-    #[cfg(not(windows))]
-    {
-        let data = base.join("longshot");
-        if data.join("launcher") != control {
-            return None;
+    let installed = Installed::locate().ok()?;
+    (installed.control == control).then_some((installed.data, installed.cache))
+}
+
+/// Where an installed launcher keeps its settings, data and cache for this account.
+pub(crate) struct Installed {
+    pub control: PathBuf,
+    pub data: PathBuf,
+    pub cache: PathBuf,
+}
+
+impl Installed {
+    pub(crate) fn locate() -> Result<Self> {
+        let base = system_data_folder()?;
+        #[cfg(windows)]
+        {
+            Ok(Self {
+                control: base.join("LongshotLauncher"),
+                data: base.join("Longshot/data"),
+                cache: base.join("Longshot/cache"),
+            })
         }
-        Some((data, system_cache_folder()?.join("longshot")))
+        #[cfg(not(windows))]
+        {
+            let data = base.join("longshot");
+            Ok(Self {
+                control: data.join("launcher"),
+                cache: system_cache_folder()
+                    .context("The cache folder is unavailable")?
+                    .join("longshot"),
+                data,
+            })
+        }
     }
 }
 

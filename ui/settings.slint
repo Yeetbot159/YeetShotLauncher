@@ -15,7 +15,7 @@ import { Players } from "players.slint";
 
 import { StorageSection } from "storage.slint";
 import { Preferences, SettingsGroup, Dlss5Row } from "settings-model.slint";
-export { Preferences, SettingsGroup, FolderStage, SettingToggle, DiskPart, DiskGroup, Dlss5Row, Dlss5Note } from "settings-model.slint";
+export { Preferences, SettingsGroup, FolderStage, RelocateStage, SettingToggle, DiskPart, DiskGroup, Dlss5Row, Dlss5Note } from "settings-model.slint";
 
 component Folder inherits HorizontalLayout {
     in property <string> label;
@@ -439,6 +439,18 @@ export component SettingsPage inherits HorizontalLayout {
                                     checked: Preferences.start-shortcut;
                                     toggled => { Preferences.shortcut(false,self.checked); }
                                 }
+                                if Preferences.relocation != "": OptionRow {
+                                    label: Preferences.relocation == "install" ? Locale.t("Portable copy") : Locale.t("Portable launcher");
+                                    description: Preferences.relocation == "install"
+                                        ? Locale.t("Install this copy for this account: the launcher, your profiles, saves, mods, versions and cache move to their standard places.")
+                                        : Locale.t("Keep the launcher, your profiles, saves, mods, versions and cache together in one folder, such as on a USB drive.");
+                                    Action {
+                                        label: Preferences.relocation == "install" ? Locale.t("Install…") : Locale.t("Convert to portable…");
+                                        enabled: Preferences.can-change-folders;
+                                        clicked => { Preferences.relocate(); }
+                                    }
+                                }
+
                                 OptionRow {
                                     label: Locale.t("Launcher updates");
                                     Dropdown {

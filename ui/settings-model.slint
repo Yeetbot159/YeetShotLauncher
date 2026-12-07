@@ -11,7 +11,23 @@ export struct Dlss5Row { title: string, about: string, line: string, value: stri
 export struct Dlss5Note { file: string, text: string, value: string, bad: bool }
 export enum SettingsGroup { game, mods, launcher, storage, nfc, troubleshooting }
 export enum FolderStage { idle, review, applying, cancelling }
+// Moving the whole launcher (src/preferences/relocate.rs): asked, copying, cancelling, then waiting for its restart
+export enum RelocateStage { idle, review, copying, cancelling, done }
 export global Preferences {
+    // Settings › Launcher: "portable" when this installed launcher can become portable, "install" when this
+    // portable copy can be installed, empty when neither
+    in property <string> relocation;
+    in property <RelocateStage> relocate-stage;
+    out property <bool> relocating: relocate-stage != RelocateStage.idle;
+    // The chosen folder, or the installed program's path
+    in property <string> relocate-to;
+    in property <float> relocate-progress;
+    // How much is copied: "1.2 GB of 3.4 GB"
+    in property <string> relocate-detail;
+    callback relocate();
+    callback apply-relocate();
+    callback cancel-relocate();
+    callback restart-relocated();
     in property <FolderStage> folder-stage;
     out property <bool> can-change-folders: !Game.busy && !Game.playing && !Game.tools-busy && !changing-folder;
     out property <bool> changing-folder: folder-stage != FolderStage.idle;

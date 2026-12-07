@@ -510,16 +510,63 @@ pub fn recover_after_lock() -> Result<()> {
     Ok(())
 }
 
-static RESTART: Mutex<Option<PathBuf>> = Mutex::new(None);
+static RESTART: Mutex<Option<(PathBuf, Vec<OsString>)>> = Mutex::new(None);
+
+/// Start `program` with `args` once this launcher has closed and released its home.
+pub(crate) fn restart_into(program: PathBuf, args: Vec<OsString>) {
+    *RESTART.guard() = Some((program, args));
+}
 
 /// Called after the event loop exits and the launcher's home lock has been released.
 pub fn restart_if_needed() -> Result<()> {
-    if let Some(path) = RESTART.guard().take() {
-        launcher_command(&path)
-            .spawn()
-            .context("The launcher was updated. Start it again to use the new version.")?;
+    if let Some((path, args)) = RESTART.guard().take() {
+        start_launcher(&path, args)?;
     }
     Ok(())
+}
+
+/// Start another copy of the launcher now.
+pub(crate) fn start_launcher(path: &Path, args: Vec<OsString>) -> Result<()> {
+    launcher_command(path).args(args).spawn().with_context(|| {
+        format!(
+            "Start the launcher again from {}.",
+            crate::home::display(path)
+        )
+    })?;
+    Ok(())
+}
+
+/// Where this account's installed launcher program goes.
+pub(crate) fn installed_program() -> Result<PathBuf> {
+    #[cfg(windows)]
+    return windows::installed_program();
+    #[cfg(not(windows))]
+    return linux::installed_program();
+}
+
+/// Take away the registrations of an installed program that moved elsewhere: its Start menu
+/// or applications-menu entry, its uninstall entry and the files kept beside it. The program
+/// itself is removed by the copy that replaces it.
+pub(crate) fn forget_installation(program: &Path) -> Result<()> {
+    #[cfg(windows)]
+    windows::forget(program)?;
+    #[cfg(not(windows))]
+    linux::forget(program)?;
+    for suffix in [".old", ".rolledback", ".update-lock"] {
+        crate::fsx::remove_file_if_present(&beside(program, suffix))?;
+    }
+    Ok(())
+}
+
+/// Point the game's desktop and Start menu shortcuts of a program that moved at its new place.
+pub(crate) fn take_over_shortcuts(program: &Path, previous: &Path) -> Result<()> {
+    #[cfg(windows)]
+    return shortcuts::take_over(program, previous);
+    #[cfg(not(windows))]
+    {
+        let _ = (program, previous);
+        Ok(())
+    }
 }
 
 fn start_check(ui: &MainWindow, home: PathBuf, next: Arc<Mutex<Option<Offer>>>) {
@@ -664,7 +711,7 @@ pub fn bind(ui: &MainWindow, home: PathBuf) {
                 ui.global::<Updates>().set_applying(false);
                 match result {
                     Ok(path) => {
-                        *RESTART.guard() = Some(path);
+                        restart_into(path, Vec::new());
                         let _ = slint::quit_event_loop();
                     }
                     Err(e) => ui

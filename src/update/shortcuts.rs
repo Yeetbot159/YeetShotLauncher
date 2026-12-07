@@ -183,6 +183,22 @@ pub(super) fn refresh_desktop(exe: &Path, previous: Option<&Path>) -> Result<()>
     refresh_game_link(&path, exe, previous, true)
 }
 
+/// The game's desktop and Start menu shortcuts that started `previous` start `exe` now. Both are
+/// tried; the first failure is returned, naming the shortcut left behind.
+pub(super) fn take_over(exe: &Path, previous: &Path) -> Result<()> {
+    let mut failed = None;
+    for desktop in [true, false] {
+        let result = game_link(desktop).and_then(|path| {
+            refresh_game_link(&path, exe, Some(previous), desktop)
+                .with_context(|| format!("Could not update {}.", crate::home::display(&path)))
+        });
+        if let Err(error) = result {
+            failed.get_or_insert(error);
+        }
+    }
+    failed.map_or(Ok(()), Err)
+}
+
 fn is_game_link(shell: &IShellLinkW) -> windows::core::Result<bool> {
     let mut arguments = vec![0; 32_768];
     unsafe {

@@ -1,5 +1,6 @@
 //! Change the location used for new work or move the existing launcher-owned data first.
 pub(crate) mod mod_store;
+pub(crate) mod relocate;
 #[cfg(test)]
 mod tests;
 mod tree;
@@ -604,20 +605,12 @@ impl Change {
         let stage = tempfile::Builder::new()
             .prefix(".longshot-move-")
             .tempdir_in(&self.to)?;
-        let mut locks = Vec::new();
-        let mut hardlinks = std::collections::HashMap::new();
+        let mut quiet = |_| {};
+        let mut copies = tree::Copies::new(&mut quiet);
         for (index, Entry { old, new, .. }) in self.entries.iter().enumerate() {
             let copied = stage.path().join(index.to_string());
-            tree::copy(
-                old,
-                &copied,
-                new,
-                &self.entries,
-                cancelled,
-                &mut locks,
-                &mut hardlinks,
-            )
-            .with_context(|| format!("Could not copy {}.", home::display(old)))?;
+            tree::copy(old, &copied, new, &self.entries, cancelled, &mut copies)
+                .with_context(|| format!("Could not copy {}.", home::display(old)))?;
             ensure!(
                 tree::same(old, &copied, old, new, &self.entries, false, cancelled)?,
                 "Files changed during the move. The original folder has been kept."
@@ -675,7 +668,7 @@ impl Change {
         // since the copy would keep every original from being parked. Settings already name the new
         // folder; a builder that opens an old lock again makes the rename fail and keeps the original.
         #[cfg(windows)]
-        drop(locks);
+        drop(copies);
         // Keep the completed destination even if a third party changes or locks an original
         // after publication. Never delete the previous copy before verifying its contents.
         let mut retained = Vec::new();

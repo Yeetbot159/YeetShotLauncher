@@ -899,11 +899,28 @@ fn run_builder(
         }),
     )?;
     #[cfg(windows)]
-    if options.shaders && super::nvidia::windows::adjust().unwrap_or(false) {
-        progress(
-            "NVIDIA's shader cache was raised to 10 GB for shader preparation.",
-            None,
-        );
+    if options.shaders {
+        match super::nvidia::windows::adjust() {
+            Ok(Some((reading, raised))) => {
+                let outcome = if raised {
+                    "raised to 16 GB"
+                } else {
+                    "left as it is"
+                };
+                record(
+                    "launcher",
+                    &format!("[INFO] NVIDIA shader cache: {reading}: {outcome}"),
+                );
+                if raised {
+                    progress(
+                        "NVIDIA's shader cache was raised to 16 GB for shader preparation.",
+                        None,
+                    );
+                }
+            }
+            Ok(None) => {}
+            Err(error) => record("launcher", &format!("[WARN] {error:#}")),
+        }
     }
     let result = super::process::run_with_stages(
         cmd,

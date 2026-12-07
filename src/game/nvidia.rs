@@ -3,14 +3,103 @@
 use anyhow::Result;
 use std::ffi::OsString;
 
+/// What a small cache is raised to: current drivers' Driver Default.
 #[cfg(any(windows, test))]
-fn enabled_capacity(enabled: Option<u32>, mb: Option<u32>) -> Option<u32> {
-    mb.filter(|_| enabled.is_some_and(|v| v != 0))
-}
+const TARGET_MB: u32 = 16384;
 
 #[cfg(any(windows, test))]
 fn needs_room(mb: &u32) -> bool {
     (1..4096).contains(mb)
+}
+
+/// The least Driver Default holds on this driver (`version` is 62101 for 621.01). NVIDIA's NVAPI headers give
+/// PS_SHADERDISKCACHE_MAX_SIZE_DEFAULT as 4 GB from R530, 8 GB from R570, 12 GB from R580 and 16 GB from R590,
+/// so none of those needs room. Older drivers are taken to hold 1 GB. Unknown without a version.
+#[cfg(any(windows, test))]
+fn driver_default_mb(version: Option<u32>) -> Option<u32> {
+    version.map(|v| if v >= 53000 { 4096 } else { 1024 })
+}
+
+/// A setting as the global profile holds it.
+#[cfg(any(windows, test))]
+#[derive(Clone, Copy)]
+enum Value {
+    Set(u32),
+    /// Not in the profile, and the driver knows the setting.
+    Default,
+    Unknown,
+}
+
+/// What the driver says about its shader cache.
+#[cfg(any(windows, test))]
+#[derive(Clone, Copy)]
+pub(super) struct Reading {
+    version: Option<u32>,
+    enabled: Value,
+    size: Value,
+}
+
+#[cfg(any(windows, test))]
+impl Reading {
+    /// The enabled cache's size in MB, `None` when it is off or not known. On Driver Default this is
+    /// [`driver_default_mb`]'s floor, not a size the driver reported.
+    fn capacity(&self) -> Option<u32> {
+        let on = match self.enabled {
+            Value::Set(v) => v != 0,
+            Value::Default => true,
+            Value::Unknown => false,
+        };
+        let mb = match self.size {
+            Value::Set(mb) => Some(mb),
+            Value::Default => driver_default_mb(self.version),
+            Value::Unknown => None,
+        };
+        mb.filter(|_| on)
+    }
+
+    /// The size to raise, when the cache is too small to keep Longshot's shaders.
+    fn low(&self) -> Option<u32> {
+        self.capacity().filter(needs_room)
+    }
+
+    /// What Settings says after a raise was asked for.
+    fn notice(&self) -> String {
+        match (self.size, self.capacity()) {
+            (_, Some(TARGET_MB)) => "NVIDIA’s global shader cache is now 16 GB.".to_owned(),
+            (_, Some(mb)) if needs_room(&mb) => {
+                format!("NVIDIA’s driver still reports a {mb} MB shader cache.")
+            }
+            (Value::Default, Some(_)) => {
+                "NVIDIA’s shader cache is on Driver Default, so it was left as it is.".to_owned()
+            }
+            (_, Some(0 | u32::MAX) | None) => {
+                "NVIDIA’s driver no longer reports a limited shader cache.".to_owned()
+            }
+            (_, Some(mb)) => format!("NVIDIA’s driver reports a {mb} MB shader cache."),
+        }
+    }
+}
+
+/// For the build log.
+#[cfg(any(windows, test))]
+impl std::fmt::Display for Reading {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.version {
+            Some(v) => write!(f, "driver {}.{:02}", v / 100, v % 100)?,
+            None => write!(f, "driver version not known")?,
+        }
+        match self.enabled {
+            Value::Set(0) => write!(f, ", cache off")?,
+            Value::Set(_) | Value::Default => write!(f, ", cache on")?,
+            Value::Unknown => write!(f, ", cache setting not known")?,
+        }
+        match self.size {
+            Value::Set(u32::MAX) => write!(f, ", size Unlimited"),
+            Value::Set(mb) => write!(f, ", size set to {mb} MB"),
+            Value::Default => write!(f, ", size on Driver Default"),
+            Value::Unknown => write!(f, ", size not known"),
+        }
+    }
 }
 
 pub fn handle_nvidia_cache_argument(args: &[OsString]) -> Result<bool> {
@@ -30,7 +119,7 @@ pub fn handle_nvidia_cache_argument(args: &[OsString]) -> Result<bool> {
 
 #[cfg(windows)]
 pub(super) mod windows {
-    use super::{enabled_capacity, needs_room};
+    use super::{Reading, TARGET_MB, Value};
     use anyhow::{Context as _, Result, ensure};
     use libloading::os::windows::{LOAD_LIBRARY_SEARCH_SYSTEM32, Library};
     use slint::ComponentHandle;
@@ -45,12 +134,12 @@ pub(super) mod windows {
     type Get = unsafe extern "C" fn(Handle, Handle, u32, *mut Setting) -> i32;
     type Set = unsafe extern "C" fn(Handle, Handle, *mut Setting) -> i32;
     type Name = unsafe extern "C" fn(u32, *mut u16) -> i32;
+    type Version = unsafe extern "C" fn(*mut u32, *mut [u8; 64]) -> i32;
 
     const CACHE_ENABLED: u32 = 0x00198fff;
     const CACHE_SIZE: u32 = 0x00ac8497;
     const NO_SETTING: i32 = -160;
     const NEEDS_ADMIN: i32 = -137;
-    const TARGET_MB: u32 = 10240;
 
     // NVDRS_SETTING_V1 has 4-byte alignment and two 4100-byte value unions.
     // All offsets are DWORD indices into the published NVIDIA ABI.
@@ -77,6 +166,7 @@ pub(super) mod windows {
         get: Get,
         set: Set,
         name: Name,
+        version: Option<Version>,
     }
     impl Driver {
         fn load() -> Option<Self> {
@@ -106,6 +196,12 @@ pub(super) mod windows {
                     get: function!(0x73bf8338, Get),
                     set: function!(0x577dd202, Set),
                     name: function!(0xd61cbe6e, Name),
+                    version: {
+                        // Optional: without it, only Driver Default's size stays unknown.
+                        let address = query(0x2926aaad);
+                        (!address.is_null())
+                            .then(|| std::mem::transmute::<Handle, Version>(address))
+                    },
                     unload,
                     _library: {
                         if init() != 0 {
@@ -159,17 +255,29 @@ pub(super) mod windows {
     }
 
     impl Session<'_> {
-        fn dword(&self, profile: Handle, id: u32, default: u32) -> Result<Option<u32>> {
+        fn driver_version(&self) -> Option<u32> {
+            let mut version = 0;
+            let mut branch = [0u8; 64];
+            // The branch buffer is an NvAPI_ShortString, as the signature asks.
+            let status = unsafe { (self.api.version?)(&mut version, &mut branch) };
+            (status == 0).then_some(version)
+        }
+
+        fn dword(&self, profile: Handle, id: u32) -> Result<Value> {
             let mut setting = Setting::new();
             // This is a live DRS session and a V1 buffer with its size and version set.
             let status = unsafe { (self.api.get)(self.handle, profile, id, &mut setting) };
             if status == NO_SETTING {
                 let mut name = [0u16; 2048];
                 let known = unsafe { (self.api.name)(id, name.as_mut_ptr()) } == 0;
-                return Ok(known.then_some(default));
+                return Ok(if known {
+                    Value::Default
+                } else {
+                    Value::Unknown
+                });
             }
             checked(status)?;
-            Ok(Some(setting.0[Setting::CURRENT]))
+            Ok(Value::Set(setting.0[Setting::CURRENT]))
         }
     }
 
@@ -193,32 +301,38 @@ pub(super) mod windows {
         operation(&session, profile).map(Some)
     }
 
-    fn cache_size(session: &Session<'_>, profile: Handle) -> Result<Option<u32>> {
-        Ok(enabled_capacity(
-            session.dword(profile, CACHE_ENABLED, 1)?,
-            session.dword(profile, CACHE_SIZE, 1024)?,
-        ))
+    fn read(session: &Session<'_>, profile: Handle) -> Result<Reading> {
+        Ok(Reading {
+            version: session.driver_version(),
+            enabled: session.dword(profile, CACHE_ENABLED)?,
+            size: session.dword(profile, CACHE_SIZE)?,
+        })
     }
 
-    fn probe() -> Result<Option<u32>> {
-        Ok(with_profile(cache_size)?.flatten())
+    /// `None` without NVIDIA's driver.
+    fn probe() -> Result<Option<Reading>> {
+        with_profile(read)
     }
 
-    pub fn adjust() -> Result<bool> {
-        let changed = with_profile(|session, profile| {
-            if cache_size(session, profile)?.filter(needs_room).is_none() {
-                return Ok(false);
+    /// Raises a small cache. Returns what was read before and whether it was raised, `None`
+    /// without NVIDIA's driver.
+    pub fn adjust() -> Result<Option<(Reading, bool)>> {
+        with_profile(|session, profile| {
+            let reading = read(session, profile)?;
+            if reading.low().is_none() {
+                return Ok((reading, false));
             }
             let mut setting = Setting::new();
             setting.0[Setting::ID] = CACHE_SIZE;
             setting.0[Setting::CURRENT] = TARGET_MB;
-            unsafe {
-                checked((session.api.set)(session.handle, profile, &mut setting))?;
-                checked((session.api.save)(session.handle))?;
-            }
-            Ok(true)
-        })?;
-        Ok(changed.unwrap_or(false))
+            // The same live session and profile the reading came from.
+            let saved = unsafe {
+                checked((session.api.set)(session.handle, profile, &mut setting))
+                    .and_then(|()| checked((session.api.save)(session.handle)))
+            };
+            saved.with_context(|| format!("Could not raise NVIDIA's shader cache ({reading})"))?;
+            Ok((reading, true))
+        })
     }
 
     // Only elevate the dedicated helper if an explicit request was refused for insufficient privileges.
@@ -314,25 +428,18 @@ pub(super) mod windows {
         let weak = ui.as_weak();
         std::thread::spawn(move || {
             let update = if change { raise() } else { Ok(()) };
-            let capacity = probe();
+            let reading = probe();
             let _ = weak.upgrade_in_event_loop(move |ui| {
                 let game = ui.global::<crate::Game>();
                 game.set_nvidia_cache_busy(false);
-                let low = capacity.as_ref().ok().copied().flatten().filter(needs_room);
+                let low = reading.as_ref().ok().copied().flatten();
+                let low = low.and_then(|r| r.low());
                 game.set_nvidia_cache_mb(low.unwrap_or(0) as i32);
                 if change {
-                    let message = match update.and(capacity) {
-                        Ok(Some(TARGET_MB)) => {
-                            "NVIDIA’s global shader cache is now 10 GB.".to_owned()
-                        }
-                        Ok(Some(size)) if needs_room(&size) => {
-                            format!("NVIDIA’s driver still reports a {size} MB shader cache.")
-                        }
-                        Ok(Some(0 | u32::MAX) | None) => {
+                    let message = match update.and(reading) {
+                        Ok(Some(reading)) => reading.notice(),
+                        Ok(None) => {
                             "NVIDIA’s driver no longer reports a limited shader cache.".to_owned()
-                        }
-                        Ok(Some(size)) => {
-                            format!("NVIDIA’s driver reports a {size} MB shader cache.")
                         }
                         Err(e) => format!("{e:#}"),
                     };
@@ -346,21 +453,50 @@ pub(super) mod windows {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn reading(version: Option<u32>, enabled: Value, size: Value) -> Reading {
+        Reading {
+            version,
+            enabled,
+            size,
+        }
+    }
+
+    #[test]
+    fn leaves_driver_default_alone_from_r530() {
+        for version in [None, Some(53000), Some(56649), Some(62101)] {
+            assert_eq!(reading(version, Value::Default, Value::Default).low(), None);
+        }
+        let old = reading(Some(52999), Value::Default, Value::Default);
+        assert_eq!(old.low(), Some(1024));
+    }
+
     #[test]
     fn respects_disabled_unknown_unlimited_and_larger_caches() {
         for (enabled, size) in [
-            (Some(0), Some(1024)),
-            (None, Some(1024)),
-            (Some(1), None),
-            (Some(1), Some(0)),
-            (Some(1), Some(u32::MAX)),
-            (Some(1), Some(4096)),
+            (Value::Set(0), Value::Set(1024)),
+            (Value::Unknown, Value::Set(1024)),
+            (Value::Set(1), Value::Unknown),
+            (Value::Set(1), Value::Set(0)),
+            (Value::Set(1), Value::Set(u32::MAX)),
+            (Value::Set(1), Value::Set(4096)),
         ] {
-            assert!(enabled_capacity(enabled, size).filter(needs_room).is_none());
+            assert_eq!(reading(None, enabled, size).low(), None);
         }
+        // A size set by hand is raised even without a driver version.
         assert_eq!(
-            enabled_capacity(Some(1), Some(1024)).filter(needs_room),
+            reading(None, Value::Set(1), Value::Set(1024)).low(),
             Some(1024)
+        );
+    }
+
+    #[test]
+    fn does_not_report_driver_default_as_a_size() {
+        let default = reading(Some(62101), Value::Default, Value::Default);
+        assert!(default.notice().contains("Driver Default"));
+        assert!(!default.notice().contains("4096"));
+        assert_eq!(
+            default.to_string(),
+            "driver 621.01, cache on, size on Driver Default"
         );
     }
 }

@@ -330,7 +330,7 @@ export component SettingsPage inherits HorizontalLayout {
                                     description: Locale.t("Current driver limit") + " · " + Game.nvidia-cache-mb + " MB. " + Locale.t("Allow more space for shaders across all games.");
 
                                     Action {
-                                        label: Locale.t("Raise to 10 GB");
+                                        label: Locale.t("Raise to 16 GB");
                                         enabled: !Game.nvidia-cache-busy && !Game.busy && !Game.playing;
                                         clicked => { Game.raise-nvidia-cache(); }
                                     }

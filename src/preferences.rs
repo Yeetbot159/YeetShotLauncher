@@ -564,7 +564,7 @@ mod tests {
         let settings = include_str!("../ui/settings.slint");
         let list = settings
             .lines()
-            .find(|line| line.contains("\"Longshot Launcher · GPL-3.0-or-later\""))
+            .find(|line| line.contains("\"YeetShot Launcher · GPL-3.0-or-later\""))
             .expect("the licence list");
         let listed = list.matches(" · ").count() as i32;
         assert_eq!(listed, 9);

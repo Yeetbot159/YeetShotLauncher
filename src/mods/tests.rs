@@ -1326,7 +1326,7 @@ fn the_repositories_sheet_uses_the_builder_list_and_a_separate_gamebanana_checkb
     let sheet = after_sheet
         .split_once("\nexport component")
         .map_or(after_sheet, |(sheet, _)| sheet);
-    assert!(intro.contains("text: \"Longshot Mods\";"));
+    assert!(intro.contains("text: \"YeetShot Mods\";"));
     assert!(sheet.contains("checked <=> Mods.gamebanana-enabled;"));
     assert!(sheet.contains("in Mods.sheet-rows"));
     assert!(!sheet.contains("Longshot Mods"));

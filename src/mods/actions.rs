@@ -1327,6 +1327,7 @@ impl Screen {
                     .0;
                 return self.discover(root, false);
             }
+            "browse-sort" => return self.sort_online(entry.parse()?),
             "gamebanana-enable" | "gamebanana-disable" => {
                 ensure!(
                     self.section == Section::Sources,

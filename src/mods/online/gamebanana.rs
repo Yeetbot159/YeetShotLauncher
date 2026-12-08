@@ -17,22 +17,114 @@ pub(super) fn page_url(id: u64) -> String {
     format!("https://{HOST}/mods/{id}")
 }
 
-pub(super) fn browse(query: &str, page: u32) -> Result<Listing> {
-    let path = if query.is_empty() {
-        format!("Game/{GAME_ID}/Subfeed")
-    } else {
-        "Util/Search/Results".to_owned()
+/// The orders GameBanana can list the game's mods in, as the sort picker shows them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Sort {
+    /// The game's feed as GameBanana orders it; for a search, the best matches first.
+    #[default]
+    Default,
+    MostDownloaded,
+    MostLiked,
+    /// A search's one popularity order: it has none by downloads or likes.
+    Popular,
+    Newest,
+    Updated,
+}
+
+impl Sort {
+    /// The sort picker's options, in its order (ui/mods.slint has their words): a search's, or the browse list's.
+    pub(crate) fn options(searching: bool) -> &'static [Sort] {
+        if searching {
+            &[Sort::Default, Sort::Popular, Sort::Newest, Sort::Updated]
+        } else {
+            &[
+                Sort::Default,
+                Sort::MostDownloaded,
+                Sort::MostLiked,
+                Sort::Newest,
+                Sort::Updated,
+            ]
+        }
+    }
+
+    /// This order as one of the options when `searching` or not: downloads and likes become popularity in a search,
+    /// and popularity becomes downloads when the search is cleared.
+    pub(crate) fn fitted(self, searching: bool) -> Sort {
+        match (self, searching) {
+            (Sort::MostDownloaded | Sort::MostLiked, true) => Sort::Popular,
+            (Sort::Popular, false) => Sort::MostDownloaded,
+            (sort, _) => sort,
+        }
+    }
+
+    /// The `Mod/Index` order the browse list asks for (none: the game's own feed).
+    fn browse_sort(self) -> Option<&'static str> {
+        match self.fitted(false) {
+            Sort::Default => None,
+            Sort::MostDownloaded | Sort::Popular => Some("Generic_MostDownloaded"),
+            Sort::MostLiked => Some("Generic_MostLiked"),
+            Sort::Newest => Some("Generic_Newest"),
+            Sort::Updated => Some("Generic_LatestUpdated"),
+        }
+    }
+
+    /// The search's order.
+    fn search_order(self) -> &'static str {
+        match self.fitted(true) {
+            Sort::Default => "best_match",
+            Sort::MostDownloaded | Sort::MostLiked | Sort::Popular => "popularity",
+            Sort::Newest => "date",
+            Sort::Updated => "udate",
+        }
+    }
+}
+
+/// What GameBanana is asked for: words to search for (none: every mod of the game), in an order.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Query {
+    pub(crate) text: String,
+    pub(crate) sort: Sort,
+}
+
+impl From<&str> for Query {
+    fn from(text: &str) -> Self {
+        Self {
+            text: text.to_owned(),
+            sort: Sort::Default,
+        }
+    }
+}
+
+fn browse_url(query: &Query, page: u32) -> Url {
+    let path = match (query.text.is_empty(), query.sort.browse_sort()) {
+        (false, _) => "Util/Search/Results".to_owned(),
+        (true, None) => format!("Game/{GAME_ID}/Subfeed"),
+        (true, Some(_)) => "Mod/Index".to_owned(),
     };
     let mut url = api_url(&path);
-    url.query_pairs_mut()
-        .append_pair("_sModelName", "Mod")
-        .append_pair("_nPerpage", &PAGE_SIZE.to_string())
-        .append_pair("_nPage", &page.to_string());
-    if !query.is_empty() {
-        url.query_pairs_mut()
-            .append_pair("_idGameRow", &GAME_ID.to_string())
-            .append_pair("_sSearchString", query);
+    {
+        let mut pairs = url.query_pairs_mut();
+        pairs
+            .append_pair("_sModelName", "Mod")
+            .append_pair("_nPerpage", &PAGE_SIZE.to_string())
+            .append_pair("_nPage", &page.to_string());
+        if !query.text.is_empty() {
+            pairs
+                .append_pair("_idGameRow", &GAME_ID.to_string())
+                .append_pair("_sSearchString", &query.text)
+                .append_pair("_sOrder", query.sort.search_order());
+        } else if let Some(sort) = query.sort.browse_sort() {
+            pairs
+                .append_pair("_aFilters[Generic_Game]", &GAME_ID.to_string())
+                .append_pair("_sSort", sort);
+        }
     }
+    url
+}
+
+pub(super) fn browse(query: &Query, page: u32) -> Result<Listing> {
+    let url = browse_url(query, page);
+    let searching = !query.text.is_empty();
     let Some(listing) = json::<Feed>(&url, Duration::from_secs(20))? else {
         return Ok(Listing::default());
     };
@@ -41,11 +133,11 @@ pub(super) fn browse(query: &str, page: u32) -> Result<Listing> {
         .into_iter()
         .filter(|entry| {
             entry.kind == "Mod"
-                && (!query.is_empty() || !mature(entry.rated, entry.visibility.as_deref()))
+                && (searching || !mature(entry.rated, entry.visibility.as_deref()))
                 && entry
                     .game
                     .as_ref()
-                    .map_or(query.is_empty(), |game| game.id == GAME_ID)
+                    .map_or(!searching, |game| game.id == GAME_ID)
         })
         .take(PAGE_SIZE)
         .collect::<Vec<_>>();
@@ -388,6 +480,88 @@ mod tests {
         assert!(mature(false, Some("warn")));
         assert!(!mature(false, Some("show")));
         assert!(!mature(false, None));
+    }
+
+    #[test]
+    fn each_sort_asks_for_its_own_order() {
+        let url = |text: &str, sort| {
+            browse_url(
+                &Query {
+                    text: text.into(),
+                    sort,
+                },
+                2,
+            )
+            .to_string()
+        };
+        let feed = url("", Sort::Default);
+        assert!(feed.contains("/apiv11/Game/26242/Subfeed?"), "{feed}");
+        assert!(!feed.contains("_sSort"), "{feed}");
+        // every option the browse list offers, each its own order
+        let browsing = [
+            (Sort::MostDownloaded, "Generic_MostDownloaded"),
+            (Sort::MostLiked, "Generic_MostLiked"),
+            (Sort::Newest, "Generic_Newest"),
+            (Sort::Updated, "Generic_LatestUpdated"),
+        ];
+        assert_eq!(Sort::options(false)[1..], browsing.map(|(sort, _)| sort));
+        for (sort, order) in browsing {
+            let index = url("", sort);
+            assert!(index.contains("/apiv11/Mod/Index?"), "{index}");
+            assert!(
+                index.contains("_aFilters%5BGeneric_Game%5D=26242"),
+                "{index}"
+            );
+            assert!(
+                index.contains(&format!("_sSort={order}&"))
+                    || index.ends_with(&format!("_sSort={order}")),
+                "{index}"
+            );
+            assert!(index.contains("_nPage=2"), "{index}");
+            assert!(allowed(
+                &browse_url(
+                    &Query {
+                        text: String::new(),
+                        sort
+                    },
+                    1
+                ),
+                false
+            ));
+        }
+        // and every option a search offers
+        let searching = [
+            (Sort::Default, "best_match"),
+            (Sort::Popular, "popularity"),
+            (Sort::Newest, "date"),
+            (Sort::Updated, "udate"),
+        ];
+        assert_eq!(Sort::options(true), searching.map(|(sort, _)| sort));
+        for (sort, order) in searching {
+            let search = url("link", sort);
+            assert!(search.contains("/apiv11/Util/Search/Results?"), "{search}");
+            assert!(search.contains(&format!("_sOrder={order}")), "{search}");
+            assert!(!search.contains("_sSort"), "{search}");
+        }
+    }
+
+    #[test]
+    fn an_order_moves_to_an_option_of_the_search_or_browse_list() {
+        for searching in [false, true] {
+            for sort in [
+                Sort::Default,
+                Sort::MostDownloaded,
+                Sort::MostLiked,
+                Sort::Popular,
+                Sort::Newest,
+                Sort::Updated,
+            ] {
+                assert!(Sort::options(searching).contains(&sort.fitted(searching)));
+            }
+        }
+        assert_eq!(Sort::MostLiked.fitted(true), Sort::Popular);
+        assert_eq!(Sort::Popular.fitted(false), Sort::MostDownloaded);
+        assert_eq!(Sort::Newest.fitted(true), Sort::Newest);
     }
 
     #[test]

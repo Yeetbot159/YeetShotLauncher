@@ -2408,5 +2408,11 @@
   "Raise NVIDIA's shader cache to 16 GB (recommended)": "將 NVIDIA 著色器快取提升至 16 GB（建議）",
   "Raising NVIDIA's shader cache…": "正在提升 NVIDIA 著色器快取…",
   "Your NVIDIA shader cache choice could not be saved for later builds.": "無法儲存 NVIDIA 著色器快取選項以供日後建置使用。",
-  "New NVIDIA drivers use 16 GB by default.": "新版 NVIDIA 驅動程式預設使用 16 GB。"
+  "New NVIDIA drivers use 16 GB by default.": "新版 NVIDIA 驅動程式預設使用 16 GB。",
+  "Sort": "排序",
+  "Most downloaded": "下載最多",
+  "Most liked": "按讚最多",
+  "Newest": "最新",
+  "Recently updated": "最近更新",
+  "Most popular": "最受歡迎"
 }

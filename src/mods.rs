@@ -75,6 +75,8 @@ struct Screen {
     online_error: String,
     choosing_default_sources: bool,
     catalog_source: CatalogSource,
+    /// The order GameBanana's results are listed in.
+    sort: online::Sort,
     catalog_icons: std::collections::HashMap<String, slint::SharedPixelBuffer<slint::Rgba8Pixel>>,
     /// The builder has no mod tools: local folder mods only (#284's basic mode).
     basic: bool,
@@ -135,6 +137,7 @@ impl Default for Screen {
             online_error: String::new(),
             choosing_default_sources: false,
             catalog_source: CatalogSource::All,
+            sort: online::Sort::default(),
             catalog_icons: Default::default(),
             basic: false,
             deadline: None,
@@ -667,6 +670,7 @@ fn read_in_background(ui: &MainWindow, root: &Path, screen: &Arc<Mutex<Screen>>,
     let job = JOBS.fetch_add(1, Ordering::AcqRel) + 1;
     let m = ui.global::<Mods>();
     m.set_loading(true);
+    m.set_loading_more(false);
     m.set_more_failed(false);
     let root = root.to_owned();
     let weak = ui.as_weak();
@@ -717,7 +721,7 @@ enum More {
         identity: Option<(PathBuf, PathBuf)>,
     },
     Online {
-        query: String,
+        query: online::Query,
         page: u32,
     },
 }
@@ -758,7 +762,7 @@ fn read_more(ui: &MainWindow, root: &Path, screen: &Arc<Mutex<Screen>>, online: 
     std::thread::spawn(move || {
         enum Read {
             Catalog(usize, Result<Value>),
-            Online(String, u32, Result<online::Listing>),
+            Online(online::Query, u32, Result<online::Listing>),
         }
         let read = match more {
             More::Catalog {
@@ -777,9 +781,13 @@ fn read_more(ui: &MainWindow, root: &Path, screen: &Arc<Mutex<Screen>>, online: 
         };
         let _ = weak.upgrade_in_event_loop(move |ui| {
             let m = ui.global::<Mods>();
+            // (a job started meanwhile retired this read: it holds the page, takes its list again, and `loading-more`
+            // is the next read's)
+            if JOBS.load(Ordering::Acquire) != job {
+                return;
+            }
             m.set_loading_more(false);
-            // (a job started meanwhile holds the page, and takes its list from the builder again)
-            if JOBS.load(Ordering::Acquire) != job || m.get_busy() {
+            if m.get_busy() {
                 return;
             }
             let mut state = screen.guard();
@@ -840,6 +848,8 @@ fn start(
     }
     JOBS.fetch_add(1, Ordering::AcqRel);
     m.set_loading(false);
+    // (a read of more results still on its way is retired: its page is dropped, and the next read need not wait for it)
+    m.set_loading_more(false);
     m.set_more_failed(false);
     m.set_busy(true);
     let game = ui.global::<crate::Game>();

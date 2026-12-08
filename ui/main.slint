@@ -284,7 +284,8 @@ export component MainWindow inherits Window {
     private property <int> focus-sequence;
     callback focus-home();
     focus-home => { root.focus-sequence += 1; }
-    init => { Palette.color-scheme = ColorScheme.dark; MenuValues.content-bottom = root.content-bottom; }
+    changed width => { MenuValues.content-right = root.width; }
+    init => { Palette.color-scheme = ColorScheme.dark; MenuValues.content-bottom = root.content-bottom; MenuValues.content-right = root.width; }
     forward-focus: keys;
     private property <Popup> open-menu: Shell.popup;
     changed open-menu => {

@@ -953,6 +953,14 @@ impl Screen {
                 .as_slice(),
         ));
         m.set_source_index(index as i32);
+        let searching = self.sort_searching();
+        m.set_sort_searching(searching);
+        m.set_sort_index(
+            super::online::Sort::options(searching)
+                .iter()
+                .position(|sort| *sort == self.sort.fitted(searching))
+                .unwrap_or_default() as i32,
+        );
         m.set_can_load_more(self.section == Section::Discover && self.catalog.len() < self.total);
         m.set_categories(ModelRc::from(
             self.categories

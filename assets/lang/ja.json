@@ -2408,5 +2408,11 @@
   "Raise NVIDIA's shader cache to 16 GB (recommended)": "NVIDIAシェーダーキャッシュを16 GBに増やす（推奨）",
   "Raising NVIDIA's shader cache…": "NVIDIAシェーダーキャッシュを増やしています…",
   "Your NVIDIA shader cache choice could not be saved for later builds.": "NVIDIA シェーダーキャッシュの設定を今後のビルド用に保存できませんでした。",
-  "New NVIDIA drivers use 16 GB by default.": "新しいNVIDIAドライバーの既定値は16 GBです。"
+  "New NVIDIA drivers use 16 GB by default.": "新しいNVIDIAドライバーの既定値は16 GBです。",
+  "Sort": "並べ替え",
+  "Most downloaded": "ダウンロード数順",
+  "Most liked": "いいね数順",
+  "Newest": "新しい順",
+  "Recently updated": "最近更新",
+  "Most popular": "人気順"
 }

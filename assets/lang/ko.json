@@ -2408,5 +2408,11 @@
   "Raise NVIDIA's shader cache to 16 GB (recommended)": "NVIDIA 셰이더 캐시를 16GB로 증가 (권장)",
   "Raising NVIDIA's shader cache…": "NVIDIA 셰이더 캐시를 늘리는 중…",
   "Your NVIDIA shader cache choice could not be saved for later builds.": "NVIDIA 셰이더 캐시 선택을 이후 빌드에 사용할 수 있도록 저장하지 못했습니다.",
-  "New NVIDIA drivers use 16 GB by default.": "최신 NVIDIA 드라이버의 기본값은 16GB입니다."
+  "New NVIDIA drivers use 16 GB by default.": "최신 NVIDIA 드라이버의 기본값은 16GB입니다.",
+  "Sort": "정렬",
+  "Most downloaded": "다운로드 많은 순",
+  "Most liked": "좋아요 많은 순",
+  "Newest": "최신순",
+  "Recently updated": "최근 업데이트",
+  "Most popular": "인기순"
 }

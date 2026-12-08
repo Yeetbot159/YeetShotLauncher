@@ -2561,5 +2561,11 @@
   "Raise NVIDIA's shader cache to 16 GB (recommended)": "Zwiększ bufor shaderów NVIDIA do 16 GB (zalecane)",
   "Raising NVIDIA's shader cache…": "Zwiększanie bufora shaderów NVIDIA…",
   "Your NVIDIA shader cache choice could not be saved for later builds.": "Nie udało się zapisać wyboru dotyczącego bufora shaderów NVIDIA na potrzeby przyszłych kompilacji.",
-  "New NVIDIA drivers use 16 GB by default.": "Nowe sterowniki NVIDIA domyślnie używają 16 GB."
+  "New NVIDIA drivers use 16 GB by default.": "Nowe sterowniki NVIDIA domyślnie używają 16 GB.",
+  "Sort": "Sortuj",
+  "Most downloaded": "Najczęściej pobierane",
+  "Most liked": "Najbardziej lubiane",
+  "Newest": "Najnowsze",
+  "Recently updated": "Ostatnio zaktualizowane",
+  "Most popular": "Najpopularniejsze"
 }

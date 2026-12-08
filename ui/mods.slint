@@ -101,6 +101,10 @@ export global Mods {
     callback default-sources(bool, bool);
     in property <[string]> source-options;
     in property <int> source-index;
+    // GameBanana's order, an index into the sort picker's options.
+    in property <int> sort-index;
+    // GameBanana's results are a search's (its sort picker offers Most popular), not the game's mods browsed.
+    in property <bool> sort-searching;
     in property <bool> online-visible;
     in property <string> online-error;
     in property <bool> online-next;
@@ -1721,12 +1725,42 @@ export component ModsPage inherits Rectangle {
                         selected => { Mods.filter-category(self.current-index); }
                     }
                     if !Mods.basic && Mods.source-options.length > 1: Dropdown {
-                        width: 220px;
+                        fit: true;
                         accessible-label: Locale.t("Repositories");
                         enabled: !Mods.busy;
                         model: Mods.source-options;
                         current-index: Mods.source-index;
                         selected => { page-list.viewport-y = 0px; Mods.online-select("browse-source", self.current-index); }
+                    }
+                    // (GameBanana's order: the repositories' mods have no counts or dates to sort by. A search has one popularity
+                    // order where browsing has downloads and likes: each picker's options are online::Sort::options' in the
+                    // same order. Two pickers, so each keeps its own words for its place.)
+                    if !Mods.basic && Mods.online-visible && Mods.sort-searching: Dropdown {
+                        fit: true;
+                        accessible-label: Locale.t("Sort");
+                        enabled: !Mods.busy;
+                        model: [
+                            Locale.t("Default"),
+                            Locale.t("Most popular"),
+                            Locale.t("Newest"),
+                            Locale.t("Recently updated"),
+                        ];
+                        current-index: Mods.sort-index;
+                        selected => { page-list.viewport-y = 0px; Mods.online-select("browse-sort", self.current-index); }
+                    }
+                    if !Mods.basic && Mods.online-visible && !Mods.sort-searching: Dropdown {
+                        fit: true;
+                        accessible-label: Locale.t("Sort");
+                        enabled: !Mods.busy;
+                        model: [
+                            Locale.t("Default"),
+                            Locale.t("Most downloaded"),
+                            Locale.t("Most liked"),
+                            Locale.t("Newest"),
+                            Locale.t("Recently updated"),
+                        ];
+                        current-index: Mods.sort-index;
+                        selected => { page-list.viewport-y = 0px; Mods.online-select("browse-sort", self.current-index); }
                     }
                     if !Mods.basic: ModButton {
                         label: Locale.t("Search");

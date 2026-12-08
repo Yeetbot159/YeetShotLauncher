@@ -4,6 +4,8 @@ import { ScrollView } from "std-widgets.slint";
 
 export global MenuValues {
     in-out property <length> content-bottom;
+    // The window's right edge: an open list wider than its box stops short of it.
+    in-out property <length> content-right;
     pure callback index([string], string) -> int;
 }
 
@@ -51,6 +53,9 @@ export component Dropdown inherits Rectangle {
     in-out property <int> current-index: 0;
     in-out property <string> current-value: root.model[root.current-index];
     in property <bool> enabled: true;
+    // As wide as the chosen value (up to 260px) rather than sharing the row's room; its open list is as wide as its
+    // widest option, within the window.
+    in property <bool> fit;
     callback selected(string);
     private property <int> highlight;
     private property <bool> keyboard-navigation;
@@ -58,10 +63,15 @@ export component Dropdown inherits Rectangle {
     private property <length> frame-width: 2px;
     private property <length> inner-radius: 10px;
     private property <int> visible-rows: min(root.model.length, 6);
+    // (an open row's room around its label: the frame, the padding with the scrollbar's, the gap and the check)
+    private property <length> menu-width: !root.fit ? root.width
+        : max(root.width, min(widest.preferred-width + 2 * root.frame-width + 10px + 24px + 8px + 12px,
+            MenuValues.content-right - root.absolute-position.x - 8px));
     height: 44px;
     min-width: 110px;
-    preferred-width: 170px;
-    horizontal-stretch: 1;
+    // (the padding, the gap and the chevron around the value)
+    preferred-width: root.fit ? min(260px, shown.preferred-width + 12px + 10px + 13px + 12px) : 170px;
+    horizontal-stretch: root.fit ? 0 : 1;
     border-radius: 8px;
     background: pointer.has-hover ? Ink.selected : Ink.well;
     border-width: (Ink.focus-visible && key.has-focus) ? 2px : 1px;
@@ -102,7 +112,7 @@ export component Dropdown inherits Rectangle {
         spacing: 10px;
         cross-axis-alignment: center;
 
-        Text {
+        shown := Text {
             text: root.current-value;
             color: Ink.text;
             font-size: 16px;
@@ -116,6 +126,23 @@ export component Dropdown inherits Rectangle {
             height: 13px;
             source: @image-url("icons/chevron.svg");
             colorize: Ink.sand;
+        }
+    }
+
+    // (measures the widest option as an open row draws the chosen one, in bold; never shown)
+    Rectangle {
+        width: 0px;
+        height: 0px;
+        clip: true;
+        visible: false;
+
+        widest := VerticalLayout {
+            for value in root.fit ? root.model : []: Text {
+                text: value;
+                font-size: 15px;
+                font-weight: 650;
+                accessible-role: none;
+            }
         }
     }
 
@@ -141,7 +168,7 @@ export component Dropdown inherits Rectangle {
         x: 0px;
         y: root.absolute-position.y + root.height + 3px + self.height <= MenuValues.content-bottom
             ? root.height + 3px : max(-root.absolute-position.y, -self.height - 3px);
-        width: root.width;
+        width: root.menu-width;
         height: root.visible-rows * root.row-height + 2 * root.frame-width;
         close-policy: close-on-click-outside;
         forward-focus: navigation;

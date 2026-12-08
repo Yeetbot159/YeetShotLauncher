@@ -2,6 +2,8 @@
 mod gamebanana;
 mod preview;
 
+pub(super) use gamebanana::{Query, Sort};
+
 use super::{
     CatalogSource, Part, Pending, Screen, Section,
     origin::Origin,
@@ -399,12 +401,12 @@ pub(super) fn fetch_profile(id: u64) -> Result<()> {
 }
 
 /// The results page after `page` of a search, read away from the screen's lock.
-pub(super) fn fetch_page(query: &str, page: u32) -> Result<Listing> {
+pub(super) fn fetch_page(query: &Query, page: u32) -> Result<Listing> {
     gamebanana::browse(query, page)
 }
 
 pub(super) struct Browser {
-    query: String,
+    query: Query,
     page: u32,
     listing: Option<Listing>,
     selection: Option<Selection>,
@@ -415,7 +417,7 @@ pub(super) struct Browser {
 impl Browser {
     fn new() -> Self {
         Self {
-            query: String::new(),
+            query: Query::default(),
             page: 1,
             listing: None,
             selection: None,
@@ -424,7 +426,7 @@ impl Browser {
         }
     }
 
-    fn load(&mut self, query: String) -> Result<()> {
+    fn load(&mut self, query: Query) -> Result<()> {
         let listing = gamebanana::browse(&query, 1)?;
         self.listing_previews =
             preview::Batch::new(listing.mods.iter().map(|entry| entry.preview.clone()));
@@ -563,6 +565,22 @@ pub(super) fn keep_picture(root: &Path, origin: &Origin, picture: Option<&Pixels
 }
 
 impl Screen {
+    /// GameBanana's results are a search's, so the sort picker offers a search's orders.
+    pub(super) fn sort_searching(&self) -> bool {
+        !self.query.trim().is_empty()
+    }
+
+    /// The sort picker's option `index` chosen: GameBanana's results read again in that order. The repositories'
+    /// mods, their pages and the selection stay as they are.
+    pub(super) fn sort_online(&mut self, index: usize) -> Result<()> {
+        ensure!(self.section == Section::Discover, "Open Add mods first.");
+        self.sort = *Sort::options(self.sort_searching())
+            .get(index)
+            .context("Choose an order first.")?;
+        self.load_online();
+        Ok(())
+    }
+
     pub(super) fn load_online(&mut self) {
         self.online_error.clear();
         self.online = None;
@@ -571,7 +589,11 @@ impl Screen {
             && !matches!(self.catalog_source, CatalogSource::Repository(_))
         {
             let mut browser = Browser::new();
-            let query = self.query.trim().chars().take(150).collect();
+            self.sort = self.sort.fitted(self.sort_searching());
+            let query = Query {
+                text: self.query.trim().chars().take(150).collect(),
+                sort: self.sort,
+            };
             if let Err(error) = browser.load(query) {
                 self.online_error = self.say(&error);
             }
@@ -816,7 +838,7 @@ impl Screen {
     }
 
     /// The search and page that come next in GameBanana's results, when there are more.
-    pub(super) fn online_next_page(&self) -> Option<(String, u32)> {
+    pub(super) fn online_next_page(&self) -> Option<(Query, u32)> {
         let browser = self.online.as_ref()?;
         let more = browser.listing.as_ref()?.has_next;
         more.then(|| (browser.query.clone(), browser.page.saturating_add(1)))
@@ -825,14 +847,14 @@ impl Screen {
     /// A page read by [`fetch_page`]: added below the results it follows, or its failure said. Whether it failed.
     pub(super) fn online_page_read(
         &mut self,
-        query: &str,
+        query: &Query,
         page: u32,
         read: Result<Listing>,
     ) -> bool {
         let Some(browser) = self
             .online
             .as_mut()
-            .filter(|browser| browser.query == query && browser.page.saturating_add(1) == page)
+            .filter(|browser| browser.query == *query && browser.page.saturating_add(1) == page)
         else {
             // (another search took the list meanwhile)
             return false;
@@ -1226,23 +1248,29 @@ mod tests {
             let listing = screen.online.as_ref().unwrap().listing.as_ref().unwrap();
             listing.mods.iter().map(|e| e.id).collect()
         };
-        // (another search took the list meanwhile, or the page is not the next one)
-        assert!(!screen.online_page_read("other", 2, Ok(page(&[9]))));
-        assert!(!screen.online_page_read("sprint", 3, Ok(page(&[9]))));
-        assert!(!screen.online_page_read("sprint", 1, Ok(page(&[9]))));
+        let (sprint, other) = (Query::from("sprint"), Query::from("other"));
+        let resorted = Query {
+            sort: Sort::Newest,
+            ..sprint.clone()
+        };
+        // (another search or sort took the list meanwhile, or the page is not the next one)
+        assert!(!screen.online_page_read(&other, 2, Ok(page(&[9]))));
+        assert!(!screen.online_page_read(&resorted, 2, Ok(page(&[9]))));
+        assert!(!screen.online_page_read(&sprint, 3, Ok(page(&[9]))));
+        assert!(!screen.online_page_read(&sprint, 1, Ok(page(&[9]))));
         assert_eq!(ids(&screen), [1, 2]);
         assert!(screen.online_error.is_empty());
         // (a stale failure is not said either)
-        assert!(!screen.online_page_read("other", 2, Err(anyhow::anyhow!("offline"))));
+        assert!(!screen.online_page_read(&other, 2, Err(anyhow::anyhow!("offline"))));
         assert!(screen.online_error.is_empty());
         // the next page of the same search is added below, and the one after it may follow
-        assert!(!screen.online_page_read("sprint", 2, Ok(page(&[3]))));
+        assert!(!screen.online_page_read(&sprint, 2, Ok(page(&[3]))));
         assert_eq!(ids(&screen), [1, 2, 3]);
-        assert_eq!(screen.online_next_page(), Some(("sprint".into(), 3)));
+        assert_eq!(screen.online_next_page(), Some((sprint.clone(), 3)));
         // (the same page arriving twice is not added twice)
-        assert!(!screen.online_page_read("sprint", 2, Ok(page(&[3]))));
+        assert!(!screen.online_page_read(&sprint, 2, Ok(page(&[3]))));
         assert_eq!(ids(&screen), [1, 2, 3]);
-        assert!(screen.online_page_read("sprint", 3, Err(anyhow::anyhow!("offline"))));
+        assert!(screen.online_page_read(&sprint, 3, Err(anyhow::anyhow!("offline"))));
         assert!(!screen.online_error.is_empty());
     }
 

@@ -2561,5 +2561,11 @@
   "Raise NVIDIA's shader cache to 16 GB (recommended)": "Увеличить кэш шейдеров NVIDIA до 16 ГБ (рекомендуется)",
   "Raising NVIDIA's shader cache…": "Увеличение кэша шейдеров NVIDIA…",
   "Your NVIDIA shader cache choice could not be saved for later builds.": "Не удалось сохранить настройку кэша шейдеров NVIDIA для будущих сборок.",
-  "New NVIDIA drivers use 16 GB by default.": "Новые драйверы NVIDIA по умолчанию используют 16 ГБ."
+  "New NVIDIA drivers use 16 GB by default.": "Новые драйверы NVIDIA по умолчанию используют 16 ГБ.",
+  "Sort": "Сортировка",
+  "Most downloaded": "Больше всего скачиваний",
+  "Most liked": "Больше всего лайков",
+  "Newest": "Новые",
+  "Recently updated": "Недавно обновлённые",
+  "Most popular": "Популярные"
 }

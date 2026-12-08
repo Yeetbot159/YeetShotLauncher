@@ -2405,7 +2405,7 @@
   "{0} is ready. Play adds it to the game.": "{0} 已就绪。开始游戏时会加入游戏。",
   "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} 未包含在此构建中：无法在本机下载其文件。",
   "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "此版本的构建器未指明 ZIP，其构建日志中有。请在任意设备上下载，然后在这里添加。",
-  "Raise NVIDIA's shader cache to 16 GB": "将 NVIDIA 着色器缓存提升至 16 GB",
+  "Raise NVIDIA's shader cache to 16 GB (recommended)": "将 NVIDIA 着色器缓存提升至 16 GB（推荐）",
   "Raising NVIDIA's shader cache…": "正在提升 NVIDIA 着色器缓存…",
   "Your NVIDIA shader cache choice could not be saved for later builds.": "无法保存 NVIDIA 着色器缓存选项以供以后构建使用。",
   "New NVIDIA drivers use 16 GB by default.": "新版 NVIDIA 驱动程序默认使用 16 GB。"

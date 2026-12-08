@@ -2456,7 +2456,7 @@
   "{0} is ready. Play adds it to the game.": "{0} is klaar. Spelen voegt het toe aan het spel.",
   "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} is weggelaten uit deze build: de bestanden konden op deze pc niet worden gedownload.",
   "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "De builder van deze versie noemt de ZIP niet; het log van de build wel. Download hem op een willekeurig apparaat en voeg hem hier toe.",
-  "Raise NVIDIA's shader cache to 16 GB": "NVIDIA-shadercache verhogen naar 16 GB",
+  "Raise NVIDIA's shader cache to 16 GB (recommended)": "NVIDIA-shadercache verhogen naar 16 GB (aanbevolen)",
   "Raising NVIDIA's shader cache…": "NVIDIA-shadercache wordt verhoogd…",
   "Your NVIDIA shader cache choice could not be saved for later builds.": "Je keuze voor de NVIDIA-shadercache kon niet worden opgeslagen voor volgende builds.",
   "New NVIDIA drivers use 16 GB by default.": "Nieuwe NVIDIA-drivers gebruiken standaard 16 GB."

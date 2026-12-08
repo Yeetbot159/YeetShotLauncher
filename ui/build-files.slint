@@ -387,7 +387,7 @@ component Options inherits VerticalLayout {
         spacing: 4px;
         padding-top: 8px;
         CheckBox {
-            text: Locale.t("Raise NVIDIA's shader cache to 16 GB");
+            text: Locale.t("Raise NVIDIA's shader cache to 16 GB (recommended)");
             checked <=> Game.nvidia-cache-on-build;
             toggled => { Game.save-nvidia-cache-choice(); }
         }

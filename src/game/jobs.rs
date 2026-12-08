@@ -53,6 +53,9 @@ pub(super) struct Work {
     pub(super) intent: super::wizard::BuildIntent,
     pub(super) finished_build: Option<(PathBuf, PathBuf, std::time::Duration)>,
     pub(super) pending_removal: Option<super::versions::Version>,
+    /// The FSR 4 library chosen in the open dialog, as the file dialog gave it (the dialog's text may not be able to
+    /// name it). Read only while `license-library-picked`.
+    pub(super) library_pick: Option<PathBuf>,
     /// The pull request box's text whose own row, or reason for having none, the list shows.
     pub(super) pull_shown: Option<String>,
     /// Whether the displayed row came from a successful lookup.

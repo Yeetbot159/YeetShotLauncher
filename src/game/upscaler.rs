@@ -8,6 +8,11 @@ use std::{
 pub(super) const LIBRARY: &str = "amd_fidelityfx_upscaler_vk.so";
 
 pub(super) fn open_library(path: &Path) -> Result<File> {
+    ensure!(
+        !path.as_os_str().is_empty(),
+        "{}",
+        crate::i18n::now("Choose your Vulkan FSR 4 library")
+    );
     let mut file = File::open(path).context("Could not open the FSR 4 library.")?;
     let mut magic = [0; 5];
     file.read_exact(&mut magic)
@@ -99,6 +104,15 @@ pub(super) fn install_for_build(version: &Path, build: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn no_library_chosen_asks_for_one() {
+        let error = open_library(Path::new("")).map(drop).unwrap_err();
+        assert_eq!(
+            format!("{error:#}"),
+            crate::i18n::now("Choose your Vulkan FSR 4 library")
+        );
+    }
+
     #[test]
     fn fsr_library_survives_source_removal_and_is_copied_to_the_profile_build() -> Result<()> {
         let tmp = tempfile::tempdir()?;

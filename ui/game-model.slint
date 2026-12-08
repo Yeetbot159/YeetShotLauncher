@@ -42,6 +42,8 @@ export global Game {
     in property <string> license-library;
     // The installed version whose copy `license-library` is, for a pick that is gone or not saved; empty otherwise.
     in property <string> license-library-kept;
+    // The player chose `license-library` in this dialog, even the file it already showed: theirs to save.
+    in property <bool> license-library-picked;
     in property <bool> mod-review-needed;
     in property <string> mod-trust-review;
     callback review-mods();

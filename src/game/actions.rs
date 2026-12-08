@@ -540,6 +540,7 @@ fn show_license(
             .unwrap_or_default()
             .into(),
     );
+    g.set_license_library_picked(false);
     g.set_license_library_kept(kept_by.flatten().unwrap_or_default().into());
     g.set_license_required(required);
     g.set_license_text(license.summary.into());
@@ -549,10 +550,21 @@ fn show_license(
     Ok(())
 }
 
+/// What the FSR 4 dialog does with the file its chooser gave.
+fn pick_library(window: &MainWindow, work: &super::jobs::SharedWork, path: PathBuf) -> Result<()> {
+    super::upscaler::open_library(&path)?;
+    let g = window.global::<Game>();
+    g.set_license_library(path.to_string_lossy().as_ref().into());
+    g.set_license_library_kept(SharedString::default());
+    g.set_license_library_picked(true);
+    work.guard().library_pick = Some(path);
+    Ok(())
+}
+
 fn bind_upscalers(game: &Game<'_>, session: &Rc<Bindings>) {
     let reviewed = Rc::new(std::cell::RefCell::new(None::<PathBuf>));
     let target = reviewed.clone();
-    game.on_choose_library(session.action(|window, _, _| {
+    game.on_choose_library(session.action(|window, _, work| {
         module_page(window)?;
         let g = window.global::<Game>();
         ensure!(
@@ -564,9 +576,7 @@ fn bind_upscalers(game: &Game<'_>, session: &Rc<Bindings>) {
             .add_filter("Vulkan FSR 4 library", &["so"])
             .pick_file()
         {
-            super::upscaler::open_library(&path)?;
-            g.set_license_library(path.to_string_lossy().as_ref().into());
-            g.set_license_library_kept(SharedString::default());
+            pick_library(window, work, path)?;
         }
         Ok(())
     }));
@@ -586,7 +596,11 @@ fn bind_upscalers(game: &Game<'_>, session: &Rc<Bindings>) {
         let page = module_page(window)?;
         let g = window.global::<Game>();
         let key = g.get_license();
-        let enable = !g.get_license_active();
+        let active = g.get_license_active();
+        let picked = key == "fsr4" && !cfg!(windows) && g.get_license_library_picked();
+        // The button reads Save, not Disable: FSR 4 is on and a library was chosen.
+        let repicked = picked && active;
+        let enable = !active || repicked;
         if key == "streamline" {
             // Not a module: its licence is the launcher's to record (each profile gets its receipt before a build
             // or play takes it), and the choice is the inspected version's, or the build's about to start.
@@ -617,7 +631,12 @@ fn bind_upscalers(game: &Game<'_>, session: &Rc<Bindings>) {
         }
         let license = super::licenses::for_module(&key, cfg!(windows))?;
         let path = g.get_license_library();
-        let source = Path::new(path.as_str());
+        // A chosen file by its own path: the dialog's text loses what isn't Unicode in a name.
+        let source = match work.guard().library_pick.clone() {
+            Some(chosen) if picked => chosen,
+            _ => PathBuf::from(path.as_str()),
+        };
+        let source = source.as_path();
         let fsr = key == "fsr4" && !cfg!(windows) && enable;
         if fsr {
             super::upscaler::open_library(source)?;
@@ -637,25 +656,37 @@ fn bind_upscalers(game: &Game<'_>, session: &Rc<Bindings>) {
             crate::players::ensure_paths_idle(&[&folder])?;
             let mut modules = v.modules()?;
             ensure!(
-                modules.contains(&key.as_str()) != enable,
+                modules.contains(&key.as_str()) == active,
                 "The module settings changed. Open the module again."
             );
-            if fsr {
-                super::upscaler::pin(&folder, source)?;
-            }
-            modules.retain(|k| *k != key.as_str());
-            if enable {
-                modules.push(&key);
-            }
-            if enable {
+            if repicked {
+                // The module stays on, so only its copy changes: the last write that can fail, so a refused Save
+                // leaves the old copy.
                 home::patch_settings(home, &json!({(license.setting):true}))?;
+                super::upscaler::pin(&folder, source)?;
+            } else {
+                if fsr {
+                    super::upscaler::pin(&folder, source)?;
+                }
+                modules.retain(|k| *k != key.as_str());
+                if enable {
+                    modules.push(&key);
+                }
+                if enable {
+                    home::patch_settings(home, &json!({(license.setting):true}))?;
+                }
+                versions::set_modules(home, &v.folder, &modules)?;
             }
-            versions::set_modules(home, &v.folder, &modules)?;
             refresh(window, home);
         } else {
             ensure!(
                 page == crate::Page::Build,
                 "Open the module again for the current build."
+            );
+            // The build and the settings hold the library as text.
+            ensure!(
+                !fsr || source.to_str().is_some(),
+                "The launcher can't store this library's path. Rename the file or its folder."
             );
             if enable {
                 home::patch_settings(home, &json!({(license.setting):true}))?;
@@ -669,6 +700,10 @@ fn bind_upscalers(game: &Game<'_>, session: &Rc<Bindings>) {
                 }
                 g.set_fsr_library(path);
                 g.set_fsr_library_kept(g.get_license_library_kept());
+                // The build's complaint that there was none is answered; any other message stays.
+                if g.get_status() == crate::i18n::now("Choose your Vulkan FSR 4 library").as_str() {
+                    g.set_status("".into());
+                }
             }
             set_upscaler(&g, &key, enable);
         }
@@ -907,6 +942,120 @@ mod module_tests {
         Platform, WindowAdapter,
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
     };
+
+    /// FSR 4 can be on with no library saved (an update remembers the module, not the pick), and the dialog of a
+    /// module that is on offered only Disable: a library picked there was thrown away, and the build refused.
+    #[cfg(not(windows))]
+    #[test]
+    fn a_library_picked_while_fsr4_is_on_is_saved() -> Result<()> {
+        use std::os::unix::ffi::OsStrExt;
+        // In its own process, where no running game is found: saving to a version asks that.
+        let Some(scratch) = std::env::var_os("LONGSHOT_TEST_FSR_PICK_ROOT") else {
+            let sandbox = tempfile::tempdir()?;
+            let status = std::process::Command::new(std::env::current_exe()?)
+                .args([
+                    "--exact",
+                    "game::actions::module_tests::a_library_picked_while_fsr4_is_on_is_saved",
+                    "--nocapture",
+                ])
+                .env("LONGSHOT_TEST_FSR_PICK_ROOT", sandbox.path())
+                .env("LONGSHOT_TEST_PLAYER_PROCESSES", "none")
+                .status()?;
+            ensure!(status.success(), "The isolated library test failed.");
+            return Ok(());
+        };
+        struct Display;
+        impl Platform for Display {
+            fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+                Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+            }
+        }
+        slint::platform::set_platform(Box::new(Display)).unwrap();
+        let home = Path::new(&scratch);
+        let tag = "nightly-32-12345678";
+        let instance = home.join("versions").join(tag);
+        crate::game::fake_listed_version(&instance, tag)?;
+        let profile = home.join("profiles/default");
+        std::fs::create_dir_all(&profile)?;
+        home::patch_settings(home, &json!({"currentProfile":"default"}))?;
+        home::write_json(
+            &profile.join("profile.json"),
+            &json!({"v":1,"name":"Player","version":tag}),
+        )?;
+        let first = home.join("first.so");
+        std::fs::write(&first, b"\x7fELF\x02first")?;
+        let first_text = first.to_str().unwrap();
+        let second = home.join("second.so");
+        std::fs::write(&second, b"\x7fELF\x02second")?;
+
+        let ui = MainWindow::new()?;
+        let game = ui.global::<Game>();
+        let session = Rc::new(Bindings {
+            window: ui.as_weak(),
+            home: home.into(),
+            work: Default::default(),
+        });
+        bind_upscalers(&game, &session);
+        bind_library(&game, &session);
+
+        // The Build page, FSR 4 on and no library.
+        ui.set_page(crate::Page::Build);
+        game.set_fsr(true);
+        game.invoke_ask_license("fsr4".into());
+        assert!(game.get_license_active());
+        pick_library(&ui, &session.work, first.clone())?; // Choose FSR 4 library
+        game.set_status(crate::i18n::now("Choose your Vulkan FSR 4 library").into());
+        game.invoke_accept_license();
+        assert!(game.get_license().is_empty(), "{}", game.get_status());
+        assert!(game.get_status().is_empty(), "{}", game.get_status());
+        assert!(game.get_fsr());
+        assert_eq!(game.get_fsr_library(), first_text);
+        assert_eq!(home::settings(home)?["fsrLibraryPath"], first_text);
+        // Opened again with nothing picked, the button still turns it off.
+        game.invoke_ask_license("fsr4".into());
+        game.invoke_accept_license();
+        assert!(!game.get_fsr());
+
+        // An installed version with FSR 4 on and no copy of its own shows the saved library: choosing that same
+        // file is still a Save, which gives the version its copy.
+        versions::set_modules(home, &instance, &["fsr4"])?;
+        refresh(&ui, home);
+        ui.set_page(crate::Page::Versions);
+        game.invoke_inspect_version(0);
+        game.invoke_ask_license("fsr4".into());
+        assert!(game.get_license_active(), "{}", game.get_status());
+        assert_eq!(game.get_license_library(), first_text);
+        pick_library(&ui, &session.work, first.clone())?;
+        game.invoke_accept_license();
+        assert!(game.get_license().is_empty(), "{}", game.get_status());
+        assert_eq!(inspected_version(&ui, home)?.modules()?, ["fsr4"]);
+        let copy = instance.join(crate::game::upscaler::LIBRARY);
+        assert_eq!(std::fs::read(&copy)?, b"\x7fELF\x02first");
+
+        // A name that isn't Unicode: copied from the file itself, but not something a build can be given.
+        let odd = home.join(std::ffi::OsStr::from_bytes(b"odd-\xff.so"));
+        std::fs::write(&odd, b"\x7fELF\x02odd")?;
+        for (library, bytes) in [(&second, &b"second"[..]), (&odd, &b"odd"[..])] {
+            game.invoke_ask_license("fsr4".into());
+            pick_library(&ui, &session.work, library.clone())?;
+            game.invoke_accept_license();
+            assert!(game.get_license().is_empty(), "{}", game.get_status());
+            assert_eq!(std::fs::read(&copy)?, [b"\x7fELF\x02", bytes].concat());
+        }
+        ui.set_page(crate::Page::Build);
+        game.set_fsr(true);
+        game.invoke_ask_license("fsr4".into());
+        pick_library(&ui, &session.work, odd)?;
+        game.invoke_accept_license();
+        assert_eq!(game.get_license(), "fsr4");
+        assert!(
+            game.get_status().contains("can't store"),
+            "{}",
+            game.get_status()
+        );
+        assert_eq!(game.get_fsr_library(), first_text);
+        Ok(())
+    }
 
     #[test]
     fn inspecting_a_version_preserves_activation_and_targets_its_modules() -> Result<()> {

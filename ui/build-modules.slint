@@ -124,6 +124,8 @@ export component ModuleCards inherits FlexboxLayout {
 export component ModuleDialog inherits ModalLayer {
     private property <bool> notice: Game.license == "fsr4" && !Game.windows;
     private property <bool> active: Game.license-active;
+    // FSR 4 on and a library chosen: the button saves it, where it would turn the module off.
+    private property <bool> repicked: root.notice && root.active && Game.license-library-picked;
     // Streamline's own dialog, on the modules' template: it goes with DLSS, and comes once DLSS is accepted.
     private property <bool> streamline: Game.license == "streamline";
     // The Build page has no installed builder to ask: it offers Streamline by channel, and a builder that
@@ -266,8 +268,8 @@ export component ModuleDialog inherits ModalLayer {
                     }
 
                     accept := DialogAction {
-                        label: root.active ? Locale.t("Disable") : Game.license-required && !root.notice ? Locale.t("Accept and enable") : Locale.t("Enable");
-                        primary: !root.active;
+                        label: root.repicked ? Locale.t("Save") : root.active ? Locale.t("Disable") : Game.license-required && !root.notice ? Locale.t("Accept and enable") : Locale.t("Enable");
+                        primary: !root.active || root.repicked;
                         // Streamline turns on only for a builder known to place it.
                         enabled: root.active || (root.streamline ? root.streamline-support == 1
                             : Game.license != "fsr4" || Game.windows || Game.license-library != "");

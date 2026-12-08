@@ -58,14 +58,20 @@ impl Reading {
     }
 
     /// The size to raise, when the cache is too small to keep Longshot's shaders.
-    fn low(&self) -> Option<u32> {
+    pub(super) fn low(&self) -> Option<u32> {
         self.capacity().filter(needs_room)
     }
 
+    pub(super) fn confirms_raise(&self, saved: bool) -> bool {
+        saved && self.capacity() == Some(TARGET_MB)
+    }
+
     /// What Settings says after a raise was asked for.
-    fn notice(&self) -> String {
+    fn notice(&self, saved: bool) -> String {
+        if self.confirms_raise(saved) {
+            return "NVIDIA’s global shader cache is now 16 GB.".to_owned();
+        }
         match (self.size, self.capacity()) {
-            (_, Some(TARGET_MB)) => "NVIDIA’s global shader cache is now 16 GB.".to_owned(),
             (_, Some(mb)) if needs_room(&mb) => {
                 format!("NVIDIA’s driver still reports a {mb} MB shader cache.")
             }
@@ -108,7 +114,7 @@ pub fn handle_nvidia_cache_argument(args: &[OsString]) -> Result<bool> {
     }
     #[cfg(windows)]
     {
-        windows::adjust()?;
+        windows::run_helper()?;
         Ok(true)
     }
     #[cfg(not(windows))]
@@ -314,13 +320,17 @@ pub(super) mod windows {
         with_profile(read)
     }
 
-    /// Raises a small cache. Returns what was read before and whether it was raised, `None`
-    /// without NVIDIA's driver.
-    pub fn adjust() -> Result<Option<(Reading, bool)>> {
+    enum Write {
+        Skipped,
+        Saved,
+        NeedsAdmin,
+    }
+
+    fn adjust() -> Result<Option<(Reading, Write)>> {
         with_profile(|session, profile| {
             let reading = read(session, profile)?;
             if reading.low().is_none() {
-                return Ok((reading, false));
+                return Ok((reading, Write::Skipped));
             }
             let mut setting = Setting::new();
             setting.0[Setting::ID] = CACHE_SIZE;
@@ -330,31 +340,106 @@ pub(super) mod windows {
                 checked((session.api.set)(session.handle, profile, &mut setting))
                     .and_then(|()| checked((session.api.save)(session.handle)))
             };
-            saved.with_context(|| format!("Could not raise NVIDIA's shader cache ({reading})"))?;
-            Ok((reading, true))
+            match saved {
+                Err(e)
+                    if e.downcast_ref::<DriverError>()
+                        .is_some_and(|e| e.0 == NEEDS_ADMIN) =>
+                {
+                    Ok((reading, Write::NeedsAdmin))
+                }
+                result => {
+                    result.with_context(|| {
+                        format!("Could not raise NVIDIA's shader cache ({reading})")
+                    })?;
+                    Ok((reading, Write::Saved))
+                }
+            }
         })
     }
 
-    // Only elevate the dedicated helper if an explicit request was refused for insufficient privileges.
-    fn raise() -> Result<()> {
-        match adjust() {
-            Err(e)
-                if e.downcast_ref::<DriverError>()
-                    .is_some_and(|e| e.0 == NEEDS_ADMIN) =>
-            {
-                request_elevation()
+    // The helper exits with 0 for a no-op and the saved setting's previous size (1–4095 MB)
+    // in the low 12 bits of a tagged code. Bit 12 says the previous size was Driver Default.
+    // The normal failure exit code and Windows process exceptions are outside this range.
+    const SAVED: u32 = 0x4c53_0000;
+    const DEFAULT: u32 = 0x1000;
+
+    pub(super) fn run_helper() -> Result<()> {
+        if let Some((before, write)) = adjust()? {
+            match write {
+                Write::Saved => {
+                    let mb = before
+                        .low()
+                        .context("The driver helper did not read a small cache.")?;
+                    let default = if matches!(before.size, Value::Default) {
+                        DEFAULT
+                    } else {
+                        0
+                    };
+                    std::process::exit((SAVED | default | mb) as i32);
+                }
+                Write::NeedsAdmin => anyhow::bail!("The driver helper needs administrator rights."),
+                Write::Skipped => {}
             }
-            result => result.map(|_| ()),
+        }
+        Ok(())
+    }
+
+    /// The player said no to Windows' administrator prompt for the helper.
+    #[derive(Debug)]
+    pub struct Declined;
+
+    impl std::fmt::Display for Declined {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("Windows' administrator prompt for NVIDIA's shader cache was declined.")
         }
     }
 
-    fn request_elevation() -> Result<()> {
+    impl std::error::Error for Declined {}
+
+    /// [`adjust`] when the player asked for it (Settings' button, the build screen's tick): only if the driver
+    /// refused it for want of an administrator, through the elevated helper ([`Declined`] when the player says no
+    /// to its prompt). Reopen the profile to verify the resulting capacity after the operation.
+    pub fn raise() -> (Result<Change>, Result<Option<Reading>>) {
+        let change = change_cache();
+        (change, probe())
+    }
+
+    pub struct Change {
+        pub before: String,
+        pub saved: bool,
+        pub elevated: bool,
+    }
+
+    fn change_cache() -> Result<Change> {
+        let Some((before, write)) = adjust()? else {
+            return Ok(Change {
+                before: "driver unavailable".to_owned(),
+                saved: false,
+                elevated: false,
+            });
+        };
+        let elevated = matches!(write, Write::NeedsAdmin);
+        if elevated && let Some(previous) = request_elevation()? {
+            return Ok(Change {
+                before: previous,
+                saved: true,
+                elevated,
+            });
+        }
+        Ok(Change {
+            before: before.to_string(),
+            saved: matches!(write, Write::Saved),
+            elevated,
+        })
+    }
+
+    fn request_elevation() -> Result<Option<String>> {
         use std::os::windows::{
             ffi::OsStrExt,
             io::{AsRawHandle, FromRawHandle, OwnedHandle},
         };
         use windows_sys::Win32::{
-            Foundation::WAIT_OBJECT_0,
+            Foundation::{ERROR_CANCELLED, WAIT_OBJECT_0},
             System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject},
             UI::{
                 Shell::{
@@ -381,9 +466,13 @@ pub(super) mod windows {
         };
         // ShellExecuteExW transfers this process handle to us. Wait on the worker thread
         // so the UI stays responsive while UAC or the driver is processing the request.
-        unsafe {
+        let code = unsafe {
             if ShellExecuteExW(&mut info) == 0 {
-                return Err(std::io::Error::last_os_error())
+                let error = std::io::Error::last_os_error();
+                if error.raw_os_error() == Some(ERROR_CANCELLED as i32) {
+                    return Err(Declined.into());
+                }
+                return Err(error)
                     .context("Windows did not complete the NVIDIA shader cache request.");
             }
             ensure!(
@@ -397,11 +486,25 @@ pub(super) mod windows {
             );
             let mut code = 0;
             ensure!(
-                GetExitCodeProcess(child.as_raw_handle(), &mut code) != 0 && code == 0,
-                "The driver helper could not raise NVIDIA's shader cache."
+                GetExitCodeProcess(child.as_raw_handle(), &mut code) != 0,
+                "Windows could not read the driver helper's exit code."
             );
+            code
+        };
+        if code == 0 {
+            return Ok(None);
         }
-        Ok(())
+        let mb = code & 0xfff;
+        ensure!(
+            code & !(DEFAULT | 0xfff) == SAVED && mb != 0,
+            "The driver helper could not raise NVIDIA's shader cache (exit code {code})."
+        );
+        let default = if code & DEFAULT != 0 {
+            " on Driver Default"
+        } else {
+            ""
+        };
+        Ok(Some(format!("cache on, {mb} MB{default}")))
     }
 
     pub(crate) fn bind(ui: &crate::MainWindow) {
@@ -421,24 +524,38 @@ pub(super) mod windows {
 
     fn refresh(ui: &crate::MainWindow, change: bool) {
         let game = ui.global::<crate::Game>();
-        if game.get_nvidia_cache_busy() || (change && game.get_nvidia_cache_mb() == 0) {
+        if game.get_nvidia_cache_busy()
+            || (game.get_busy() && game.get_step() == crate::GameStep::Building)
+            || (change
+                && (game.get_nvidia_cache_mb() == 0 || game.get_busy() || game.get_playing()))
+        {
             return;
         }
         game.set_nvidia_cache_busy(true);
         let weak = ui.as_weak();
         std::thread::spawn(move || {
-            let update = if change { raise() } else { Ok(()) };
-            let reading = probe();
+            let (update, reading) = if change {
+                let (update, reading) = raise();
+                (update.map(|change| change.saved), reading)
+            } else {
+                (Ok(false), probe())
+            };
             let _ = weak.upgrade_in_event_loop(move |ui| {
                 let game = ui.global::<crate::Game>();
-                game.set_nvidia_cache_busy(false);
-                let low = reading.as_ref().ok().copied().flatten();
-                let low = low.and_then(|r| r.low());
+                let low = reading
+                    .as_ref()
+                    .ok()
+                    .copied()
+                    .flatten()
+                    .and_then(|r| r.low());
                 game.set_nvidia_cache_mb(low.unwrap_or(0) as i32);
+                game.set_nvidia_cache_checking(false);
+                game.set_nvidia_cache_busy(false);
                 if change {
-                    let message = match update.and(reading) {
-                        Ok(Some(reading)) => reading.notice(),
-                        Ok(None) => {
+                    let result = update.and_then(|saved| reading.map(|reading| (saved, reading)));
+                    let message = match result {
+                        Ok((saved, Some(reading))) => reading.notice(saved),
+                        Ok((_, None)) => {
                             "NVIDIA’s driver no longer reports a limited shader cache.".to_owned()
                         }
                         Err(e) => format!("{e:#}"),
@@ -447,6 +564,12 @@ pub(super) mod windows {
                 }
             });
         });
+    }
+
+    pub(crate) fn check_for_build(ui: &crate::MainWindow) {
+        ui.global::<crate::Game>().set_nvidia_cache_checking(true);
+        // A Settings operation already in flight will publish its final reading to the wizard.
+        refresh(ui, false);
     }
 }
 
@@ -492,11 +615,25 @@ mod tests {
     #[test]
     fn does_not_report_driver_default_as_a_size() {
         let default = reading(Some(62101), Value::Default, Value::Default);
-        assert!(default.notice().contains("Driver Default"));
-        assert!(!default.notice().contains("4096"));
+        assert!(default.notice(false).contains("Driver Default"));
+        assert!(!default.notice(false).contains("4096"));
         assert_eq!(
             default.to_string(),
             "driver 621.01, cache on, size on Driver Default"
         );
+    }
+
+    #[test]
+    fn confirms_only_a_save_followed_by_an_enabled_target_capacity() {
+        let target = reading(None, Value::Default, Value::Set(TARGET_MB));
+        assert!(target.confirms_raise(true));
+        assert!(!target.confirms_raise(false));
+        for (enabled, size) in [
+            (Value::Set(0), Value::Set(TARGET_MB)),
+            (Value::Set(1), Value::Set(8192)),
+            (Value::Set(1), Value::Unknown),
+        ] {
+            assert!(!reading(None, enabled, size).confirms_raise(true));
+        }
     }
 }

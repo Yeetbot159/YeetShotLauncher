@@ -2557,5 +2557,9 @@
   "Open download link": "Открыть ссылку для скачивания",
   "{0} is ready. Play adds it to the game.": "{0} готов. Игра добавит его при запуске.",
   "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} не вошёл в эту сборку: его файлы не удалось скачать на этом ПК.",
-  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "Сборщик этой версии не называет ZIP — его называет журнал сборки. Скачайте его на любом устройстве, затем добавьте здесь."
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "Сборщик этой версии не называет ZIP — его называет журнал сборки. Скачайте его на любом устройстве, затем добавьте здесь.",
+  "Raise NVIDIA's shader cache to 16 GB": "Увеличить кэш шейдеров NVIDIA до 16 ГБ",
+  "Raising NVIDIA's shader cache…": "Увеличение кэша шейдеров NVIDIA…",
+  "Your NVIDIA shader cache choice could not be saved for later builds.": "Не удалось сохранить настройку кэша шейдеров NVIDIA для будущих сборок.",
+  "New NVIDIA drivers use 16 GB by default.": "Новые драйверы NVIDIA по умолчанию используют 16 ГБ."
 }

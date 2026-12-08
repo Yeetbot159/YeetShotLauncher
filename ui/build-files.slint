@@ -380,6 +380,27 @@ component Options inherits VerticalLayout {
 
     ModuleCards { }
 
+    if Game.nvidia-cache-checking: Note {
+        text: Locale.t("Current driver limit") + " · " + Locale.t("Checking") + "…";
+    }
+    if Game.windows && !Game.nvidia-cache-checking && Game.nvidia-cache-mb > 0: VerticalLayout {
+        spacing: 4px;
+        padding-top: 8px;
+        CheckBox {
+            text: Locale.t("Raise NVIDIA's shader cache to 16 GB");
+            checked <=> Game.nvidia-cache-on-build;
+            toggled => { Game.save-nvidia-cache-choice(); }
+        }
+        Note {
+            text: Locale.t("Current driver limit") + " · " + Game.nvidia-cache-mb + " MB. " + Locale.t("New NVIDIA drivers use 16 GB by default.") + " " + Locale.t("Allow more space for shaders across all games.");
+            font-size: 13px;
+        }
+    }
+    if Game.nvidia-cache-save-warning != "": Note {
+        text: Game.nvidia-cache-save-warning;
+        color: Ink.mustard;
+    }
+
     VerticalLayout {
         padding-top: 14px;
         GameAction {
@@ -747,7 +768,7 @@ export component FilesStep inherits Rectangle {
                             text: Game.busy && Game.checking-file && !root.checked ? Locale.t("Verifying…") : Game.file-error ? Locale.t("Try again") : Locale.t("Build Longshot");
                             primary: true;
                             sidebar-action: true;
-                            enabled: !Game.busy && (root.checked || Game.file-error) && Game.license == "" && !Game.folders-open;
+                            enabled: !Game.busy && (Game.file-error || (root.checked && !Game.nvidia-cache-checking)) && Game.license == "" && !Game.folders-open;
                             clicked => { if Game.file-error { Game.retry-check(); } else { Game.start(); } }
                         }
                         if !root.welcome && Game.file-error && Game.problem-link != "": GameAction {

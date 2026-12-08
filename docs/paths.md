@@ -75,7 +75,7 @@ tiles still name the old places: add them again from Settings. What the game its
 | Short-lived temporary files | `%TEMP%`, `$TMPDIR`, `/tmp/longshot-<uid>/`, `$XDG_RUNTIME_DIR` | Save imports, NFC scans, updates, compiling, files opened for the player |
 | Self-update staging | Beside the launcher executable, outside `Longshot/` | The executable is replaced there |
 | Shortcuts, Steam tiles, Linux menu entry | The desktop, Start menu, Steam's `userdata`, `~/.local/share/applications` | Only when you ask for them |
-| NVIDIA shader cache size (Windows) | The driver's global profile, for every game | An enabled cache under 4 GB is raised to 16 GB: by a build that prepares shaders when the driver allows the write, or from Settings |
+| NVIDIA shader cache size (Windows) | The driver's global profile, for every game | Raise an enabled cache under 4 GB to 16 GB from Settings or by ticking **Raise NVIDIA's shader cache to 16 GB** under Optional modules before building. The build checkbox starts unticked and remembers your choice. Windows asks for administrator rights when the driver needs them. Declining a build's request unticks the checkbox |
 | Controller rules (Linux) | System packages | Only when you choose that action |
 | Pipeline lists and files a mod asks to download | Your Downloads folder | Files meant for you |
 | File dialogs, browser and file manager | Their own histories | The operating system's |

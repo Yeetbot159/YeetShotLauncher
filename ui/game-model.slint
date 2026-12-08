@@ -210,8 +210,13 @@ export global Game {
     in-out property <bool> windows;
     in property <int> nvidia-cache-mb;
     in property <bool> nvidia-cache-busy;
+    in property <bool> nvidia-cache-checking;
+    in property <string> nvidia-cache-save-warning;
     callback check-nvidia-cache();
     callback raise-nvidia-cache();
+    callback save-nvidia-cache-choice();
+    // The build screen's tick, shown while the cache is under 4 GB: Build raises it to 16 GB first.
+    in-out property <bool> nvidia-cache-on-build: false;
     in-out property <bool> shaders: true;
     in-out property <[BuildStageRow]> stage-rows;
     in-out property <string> eta;

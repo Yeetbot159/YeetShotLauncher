@@ -2404,5 +2404,9 @@
   "Open download link": "다운로드 링크 열기",
   "{0} is ready. Play adds it to the game.": "{0} 준비 완료. 플레이하면 게임에 추가됩니다.",
   "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0}이(가) 이 빌드에서 빠졌습니다: 이 PC에서 파일을 다운로드할 수 없었습니다.",
-  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "이 버전의 빌더는 ZIP을 알려 주지 않습니다. 빌드 로그에 나와 있습니다. 아무 기기에서나 다운로드한 다음 여기에 추가하세요."
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "이 버전의 빌더는 ZIP을 알려 주지 않습니다. 빌드 로그에 나와 있습니다. 아무 기기에서나 다운로드한 다음 여기에 추가하세요.",
+  "Raise NVIDIA's shader cache to 16 GB": "NVIDIA 셰이더 캐시를 16GB로 증가",
+  "Raising NVIDIA's shader cache…": "NVIDIA 셰이더 캐시를 늘리는 중…",
+  "Your NVIDIA shader cache choice could not be saved for later builds.": "NVIDIA 셰이더 캐시 선택을 이후 빌드에 사용할 수 있도록 저장하지 못했습니다.",
+  "New NVIDIA drivers use 16 GB by default.": "최신 NVIDIA 드라이버의 기본값은 16GB입니다."
 }

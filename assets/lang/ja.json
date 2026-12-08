@@ -2404,5 +2404,9 @@
   "Open download link": "ダウンロードリンクを開く",
   "{0} is ready. Play adds it to the game.": "{0} の準備ができました。プレイ時にゲームへ追加されます。",
   "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} はこのビルドから除外されました。この PC ではファイルをダウンロードできませんでした。",
-  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "このバージョンのビルダーは ZIP を示しません。ビルドのログに記載されています。どのデバイスでもダウンロードし、ここで追加してください。"
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "このバージョンのビルダーは ZIP を示しません。ビルドのログに記載されています。どのデバイスでもダウンロードし、ここで追加してください。",
+  "Raise NVIDIA's shader cache to 16 GB": "NVIDIAシェーダーキャッシュを16 GBに増やす",
+  "Raising NVIDIA's shader cache…": "NVIDIAシェーダーキャッシュを増やしています…",
+  "Your NVIDIA shader cache choice could not be saved for later builds.": "NVIDIA シェーダーキャッシュの設定を今後のビルド用に保存できませんでした。",
+  "New NVIDIA drivers use 16 GB by default.": "新しいNVIDIAドライバーの既定値は16 GBです。"
 }

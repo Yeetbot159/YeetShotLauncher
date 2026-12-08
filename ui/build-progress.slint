@@ -133,6 +133,10 @@ export component BuildProgress inherits Rectangle {
                     text: Locale.t("Your profile keeps its saves in a separate folder.");
                     color: Ink.sage;
                 }
+                if Game.nvidia-cache-save-warning != "": Note {
+                    text: Game.nvidia-cache-save-warning;
+                    color: Ink.mustard;
+                }
                 if root.problem: HorizontalLayout {
                     alignment: start;
                     spacing: 8px;
@@ -140,7 +144,7 @@ export component BuildProgress inherits Rectangle {
                     GameAction {
                         text: Locale.t("Try again");
                         primary: true;
-                        enabled: !BuildReport.reporting;
+                        enabled: !BuildReport.reporting && !Game.nvidia-cache-checking;
                         clicked => { Game.start(); }
                     }
 

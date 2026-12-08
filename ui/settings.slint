@@ -327,7 +327,7 @@ export component SettingsPage inherits HorizontalLayout {
                                 }
                                 if Game.windows && Game.nvidia-cache-mb > 0: OptionRow {
                                     label: Locale.t("NVIDIA shader cache");
-                                    description: Locale.t("Current driver limit") + " · " + Game.nvidia-cache-mb + " MB. " + Locale.t("Allow more space for shaders across all games.");
+                                    description: Locale.t("Current driver limit") + " · " + Game.nvidia-cache-mb + " MB. " + Locale.t("New NVIDIA drivers use 16 GB by default.") + " " + Locale.t("Allow more space for shaders across all games.");
 
                                     Action {
                                         label: Locale.t("Raise to 16 GB");

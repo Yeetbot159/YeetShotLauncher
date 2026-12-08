@@ -260,6 +260,9 @@ pub(super) fn open(
             .into(),
     );
     g.set_shaders(true);
+    if g.get_nvidia_cache_save_warning().is_empty() {
+        g.set_nvidia_cache_on_build(nvidia_cache_ticked(&ctx.settings));
+    }
     g.set_file_error(false);
     g.set_mod_review_needed(false);
     g.set_source_approved(false);
@@ -305,6 +308,8 @@ pub(super) fn open(
             );
         });
     });
+    #[cfg(windows)]
+    super::nvidia::windows::check_for_build(ui);
     ui.set_page(crate::Page::Build);
     g.invoke_prepare_tools();
     super::autocheck::schedule(ui, home_dir, work, false);
@@ -475,6 +480,9 @@ pub(super) struct Options {
     xess: bool,
     pub(super) language: String,
     pub(super) shaders: bool,
+    /// The build screen's "Raise NVIDIA's shader cache" tick (Windows): the build raises the driver's global cache to
+    /// 16 GB before it starts, asking Windows for administrator rights when the driver needs them.
+    pub(super) nvidia_cache: Option<slint::Weak<MainWindow>>,
     /// Frame Generation through Streamline, inside DLSS: kept in the version's record, said to a builder that
     /// can by `build --streamline on|off`, and written into the profile by every Play.
     pub(super) streamline: bool,
@@ -489,6 +497,9 @@ impl Options {
 }
 pub(super) fn build(ui: &MainWindow, home_dir: &Path, work: &SharedWork) -> Result<()> {
     let g = ui.global::<Game>();
+    if g.get_nvidia_cache_checking() {
+        return Ok(());
+    }
     ensure!(
         super::autocheck::matches_prepared(ui, work),
         "Wait for the selected game files to be checked."
@@ -508,6 +519,13 @@ pub(super) fn build(ui: &MainWindow, home_dir: &Path, work: &SharedWork) -> Resu
         xess: g.get_xess(),
         language: g.get_language().to_string(),
         shaders: g.get_shaders(),
+        nvidia_cache: wants_nvidia_cache(
+            g.get_windows(),
+            g.get_nvidia_cache_mb(),
+            g.get_nvidia_cache_busy(),
+            g.get_nvidia_cache_on_build(),
+        )
+        .then(|| ui.as_weak()),
         streamline: g.get_dlss()
             && g.get_streamline()
             && super::licenses::streamline_offered(
@@ -807,6 +825,12 @@ fn build_output(
         std::fs::File::create_new(&marker)?;
     }
     let _stay_awake = super::awake::BuildInhibitor::acquire();
+    cancel.check()?;
+    if let Some(ui) = &options.nvidia_cache {
+        raise_nvidia_cache(ui, &p.ctx.home, progress, record);
+        // Cancel pressed during the administrator prompt still follows fresh-install cleanup.
+        cancel.check()?;
+    }
     let reused = super::reuse::existing(p, options, cancel, progress).unwrap_or_else(|error| {
         eprintln!("Could not reuse the existing game: {error:#}");
         None
@@ -898,30 +922,6 @@ fn run_builder(
             streamline,
         }),
     )?;
-    #[cfg(windows)]
-    if options.shaders {
-        match super::nvidia::windows::adjust() {
-            Ok(Some((reading, raised))) => {
-                let outcome = if raised {
-                    "raised to 16 GB"
-                } else {
-                    "left as it is"
-                };
-                record(
-                    "launcher",
-                    &format!("[INFO] NVIDIA shader cache: {reading}: {outcome}"),
-                );
-                if raised {
-                    progress(
-                        "NVIDIA's shader cache was raised to 16 GB for shader preparation.",
-                        None,
-                    );
-                }
-            }
-            Ok(None) => {}
-            Err(error) => record("launcher", &format!("[WARN] {error:#}")),
-        }
-    }
     let result = super::process::run_with_stages(
         cmd,
         "done",
@@ -936,6 +936,94 @@ fn run_builder(
             .as_str()
             .context("The build finished without a game folder.")?,
     ))
+}
+
+const NVIDIA_CACHE_KEY: &str = "nvidiaCacheOnBuild";
+
+fn nvidia_cache_ticked(settings: &Value) -> bool {
+    settings[NVIDIA_CACHE_KEY].as_bool().unwrap_or(false)
+}
+
+pub(super) fn save_nvidia_cache_choice(home: &Path, ticked: bool) -> String {
+    match home::patch_settings(home, &json!({ NVIDIA_CACHE_KEY: ticked })) {
+        Ok(()) => String::new(),
+        Err(error) => format!(
+            "{} {error:#}",
+            crate::i18n::now("Your NVIDIA shader cache choice could not be saved for later builds.")
+        ),
+    }
+}
+
+/// Whether a build raises NVIDIA's shader cache: only as the build screen showed the tick (Windows, a cache the
+/// driver reports under 4 GB) and it was left ticked, and not while Settings' own raise or check is running (two
+/// raises at once would ask for two administrator prompts).
+fn wants_nvidia_cache(windows: bool, low_mb: i32, busy: bool, ticked: bool) -> bool {
+    windows && low_mb > 0 && !busy && ticked
+}
+
+/// The build screen's tick (Windows): NVIDIA's global shader cache raised to 16 GB, through Windows' administrator
+/// prompt when the driver wants one. A failure is logged and the build goes on; a declined prompt also unticks it
+/// for later builds, so the player is not asked again at every build.
+fn raise_nvidia_cache(
+    ui: &slint::Weak<MainWindow>,
+    home: &Path,
+    progress: &mut dyn FnMut(&str, Option<f32>),
+    record: &mut dyn FnMut(&str, &str),
+) {
+    #[cfg(windows)]
+    {
+        progress(&crate::i18n::now("Raising NVIDIA's shader cache…"), None);
+        let (change, reading) = super::nvidia::windows::raise();
+        let mut save_warning = None;
+        match change {
+            Ok(change) => {
+                let raised = reading
+                    .as_ref()
+                    .is_ok_and(|after| after.is_some_and(|after| after.confirms_raise(change.saved)));
+                let outcome = if raised {
+                    "raised to 16 GB"
+                } else if change.saved {
+                    "save could not be verified at 16 GB"
+                } else {
+                    "no change made"
+                };
+                let after = match &reading {
+                    Ok(Some(after)) => after.to_string(),
+                    Ok(None) => "driver unavailable".to_owned(),
+                    Err(error) => format!("read failed ({error:#})"),
+                };
+                record(
+                    "launcher",
+                    &format!(
+                        "[INFO] NVIDIA shader cache: before: {}; after: {after}; elevated helper: {}; setting saved: {}; {outcome}",
+                        change.before, change.elevated, change.saved
+                    ),
+                );
+            }
+            Err(error) => {
+                record("launcher", &format!("[WARN] {error:#}"));
+                if error.is::<super::nvidia::windows::Declined>() {
+                    let warning = save_nvidia_cache_choice(home, false);
+                    if !warning.is_empty() {
+                        record("launcher", &format!("[WARN] {warning}"));
+                    }
+                    save_warning = Some(warning);
+                }
+            }
+        }
+        let low = reading.ok().flatten().and_then(|after| after.low());
+        // Queued from the build worker before its completion, including on cancellation.
+        let _ = ui.upgrade_in_event_loop(move |ui| {
+            let game = ui.global::<Game>();
+            game.set_nvidia_cache_mb(low.unwrap_or(0) as i32);
+            if let Some(warning) = save_warning {
+                game.set_nvidia_cache_on_build(false);
+                game.set_nvidia_cache_save_warning(warning.into());
+            }
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = (ui, home, progress, record);
 }
 
 #[cfg(all(test, unix))]
@@ -1009,6 +1097,7 @@ mod tests {
             xess: false,
             language: "fr".into(),
             shaders: false,
+            nvidia_cache: None,
             streamline: false,
         };
         // (the profile's own game language, which an update of another version must leave alone)
@@ -1128,6 +1217,7 @@ fi
             xess: false,
             language: "fr".into(),
             shaders: false,
+            nvidia_cache: None,
             streamline: false,
         };
         execute_build(
@@ -1218,6 +1308,7 @@ fi
             xess: false,
             language: "en-US".into(),
             shaders: false,
+            nvidia_cache: None,
             streamline: false,
         };
         execute_build(
@@ -1338,6 +1429,36 @@ fi
 
 #[cfg(all(test, unix))]
 mod reuse_tests;
+
+#[cfg(test)]
+mod nvidia_cache_tests {
+    use super::{nvidia_cache_ticked, wants_nvidia_cache};
+    use serde_json::json;
+
+    #[test]
+    fn a_build_raises_the_cache_only_as_the_tick_was_shown_and_left_ticked() {
+        assert!(wants_nvidia_cache(true, 1024, false, true));
+        assert!(!wants_nvidia_cache(true, 1024, false, false), "unticked");
+        assert!(!wants_nvidia_cache(false, 1024, false, true), "not Windows");
+        assert!(
+            !wants_nvidia_cache(true, 0, false, true),
+            "no small cache: no tick shown"
+        );
+        assert!(
+            !wants_nvidia_cache(true, 1024, true, true),
+            "Settings' raise or check running"
+        );
+    }
+
+    #[test]
+    fn the_tick_defaults_to_off_and_uses_the_saved_choice() {
+        assert!(!nvidia_cache_ticked(&json!({})));
+        assert!(nvidia_cache_ticked(&json!({ "nvidiaCacheOnBuild": true })));
+        assert!(!nvidia_cache_ticked(
+            &json!({ "nvidiaCacheOnBuild": false })
+        ));
+    }
+}
 
 #[cfg(test)]
 mod streamline_tests {

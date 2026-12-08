@@ -66,6 +66,7 @@ else: sys.exit(1)
         xess: false,
         language: "fr".into(),
         shaders: true,
+        nvidia_cache: None,
         streamline: false,
     };
     let try_copy = || reuse::existing(&p, &options, &Cancel::default(), &mut |_, _| {});
@@ -136,6 +137,7 @@ else: sys.exit(1)
         xess: false,
         language: "fr".into(),
         shaders: true,
+        nvidia_cache: None,
         streamline: true,
     };
     assert!(reuse::existing(&p, &wanted, &Cancel::default(), &mut |_, _| {})?.is_none());

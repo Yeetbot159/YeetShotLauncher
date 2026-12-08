@@ -2557,5 +2557,9 @@
   "Open download link": "Otwórz link do pobrania",
   "{0} is ready. Play adds it to the game.": "{0} jest gotowe. Granie doda to do gry.",
   "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} pominięto w tej kompilacji: nie udało się pobrać jego plików na tym komputerze.",
-  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "Builder tej wersji nie podaje pliku ZIP; robi to dziennik kompilacji. Pobierz go na dowolnym urządzeniu, a potem dodaj tutaj."
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "Builder tej wersji nie podaje pliku ZIP; robi to dziennik kompilacji. Pobierz go na dowolnym urządzeniu, a potem dodaj tutaj.",
+  "Raise NVIDIA's shader cache to 16 GB": "Zwiększ bufor shaderów NVIDIA do 16 GB",
+  "Raising NVIDIA's shader cache…": "Zwiększanie bufora shaderów NVIDIA…",
+  "Your NVIDIA shader cache choice could not be saved for later builds.": "Nie udało się zapisać wyboru dotyczącego bufora shaderów NVIDIA na potrzeby przyszłych kompilacji.",
+  "New NVIDIA drivers use 16 GB by default.": "Nowe sterowniki NVIDIA domyślnie używają 16 GB."
 }

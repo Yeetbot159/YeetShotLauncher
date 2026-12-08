@@ -266,6 +266,12 @@ fn bind_builder(game: &Game<'_>, session: &Rc<Bindings>) {
         Ok(())
     }));
     game.on_start(session.action(super::mod_review::build));
+    game.on_save_nvidia_cache_choice(session.action(|ui, home, _| {
+        let game = ui.global::<Game>();
+        let warning = wizard::save_nvidia_cache_choice(home, game.get_nvidia_cache_on_build());
+        game.set_nvidia_cache_save_warning(warning.into());
+        Ok(())
+    }));
     game.on_review_mods(session.action(super::mod_review::review));
     game.on_approve_mod_trust(session.action(super::mod_review::approve));
     game.on_cancel_mod_trust(session.action(super::mod_review::cancel));

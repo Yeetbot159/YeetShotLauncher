@@ -429,10 +429,14 @@ export component SettingsPage inherits HorizontalLayout {
                                         clicked => { Preferences.steam-tile-toggled(!Preferences.steam-tile); }
                                     }
                                 }
-                                if !Preferences.linux: CheckBox {
+                                CheckBox {
                                     text: Locale.t("Desktop shortcut");
-                                    checked: Preferences.desktop-shortcut;
+                                    checked <=> Preferences.desktop-shortcut;
+                                    enabled: !Preferences.linux || Preferences.desktop-shortcut-available;
                                     toggled => { Preferences.shortcut(true,self.checked); }
+                                }
+                                if Preferences.linux && Preferences.shortcut-status != "": Hint {
+                                    text: Preferences.shortcut-status;
                                 }
                                 if !Preferences.linux: CheckBox {
                                     text: Locale.t("Start menu shortcut");

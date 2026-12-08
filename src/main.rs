@@ -469,7 +469,18 @@ fn review_shortcut_grants(root: &Path, grants: &[mods::trust::Grant]) -> Result<
 }
 
 /// Closing the first-run chooser leaves the downloaded launcher untouched.
-fn choose_install(dest: &Path) -> Result<Option<bool>> {
+/// What the first-run question answered. `shortcut` is the player's tick for a
+/// desktop icon; Windows' install writes its own shortcuts, so only Linux reads it.
+pub(crate) struct InstallAnswer {
+    pub install: bool,
+    pub shortcut: bool,
+    /// Whether the folder the shortcut would go in existed when the question was
+    /// asked: a folder that was there and then vanished is reported, while one that
+    /// was already absent is created as before.
+    pub shortcut_folder_present: bool,
+}
+
+fn choose_install(dest: &Path) -> Result<Option<InstallAnswer>> {
     #[cfg(target_os = "linux")]
     {
         use slint::winit_030::winit::platform::x11::{WindowAttributesExtX11, WindowType};
@@ -489,6 +500,20 @@ fn choose_install(dest: &Path) -> Result<Option<bool>> {
         slint::set_xdg_app_id("longshot-launcher-setup")?;
     }
     let window = SetupWindow::new()?;
+    window.set_linux(cfg!(not(windows)));
+    // A tick nobody was shown is not a choice: with the desktop folder off, the box
+    // stays hidden and its value must not turn into a request.
+    #[cfg(not(windows))]
+    let shortcut_available = crate::desktop::Shortcut::locate().is_some();
+    #[cfg(windows)]
+    let shortcut_available = false;
+    #[cfg(not(windows))]
+    window.set_shortcut_available(shortcut_available);
+    #[cfg(not(windows))]
+    let shortcut_folder_present = crate::desktop::Shortcut::locate()
+        .is_some_and(|shortcut| shortcut.folder().is_some_and(Path::is_dir));
+    #[cfg(windows)]
+    let shortcut_folder_present = false;
     fonts::register_inter_fallback();
     let settings = home::resolve()
         .and_then(|root| home::settings(&root))
@@ -523,7 +548,12 @@ fn choose_install(dest: &Path) -> Result<Option<bool>> {
     window.on_confirmed(answer(true));
     window.on_secondary(answer(false));
     window.run()?;
-    Ok(choice.get())
+    let shortcut = shortcut_available && window.get_shortcut();
+    Ok(choice.get().map(|install| InstallAnswer {
+        install,
+        shortcut,
+        shortcut_folder_present,
+    }))
 }
 
 fn run(show_error_dialog: &mut bool) -> Result<()> {

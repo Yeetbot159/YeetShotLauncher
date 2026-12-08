@@ -217,6 +217,74 @@ impl Drop for FileLease {
     }
 }
 
+/// A small text file read through one handle: a regular file, never a pipe or a
+/// device, read at most `limit` bytes, optionally refusing a last-component symlink.
+#[cfg(not(windows))]
+pub(crate) fn read_text(path: &Path, follow: bool, limit: usize) -> Option<String> {
+    let file = open_small(path, follow)?;
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.len() == 0 || meta.len() > limit as u64 {
+        return None;
+    }
+    let mut text = String::new();
+    use std::io::Read;
+    (&file)
+        .take(limit as u64 + 1)
+        .read_to_string(&mut text)
+        .ok()?;
+    (text.len() <= limit).then_some(text)
+}
+
+/// The handle [`read_text`] reads through, for a caller that must act on the very
+/// file it checked.
+pub(crate) fn open_small(path: &Path, follow: bool) -> Option<File> {
+    // On Linux the name is opened with O_PATH first: that neither blocks nor runs a
+    // device's open handler, and the object it names is checked as a regular file
+    // before anything reads it. Only then is that same object reopened for reading,
+    // through the descriptor the check was made on.
+    #[cfg(target_os = "linux")]
+    {
+        use std::ffi::CString;
+        use std::os::fd::{AsRawFd, FromRawFd};
+        use std::os::unix::ffi::OsStrExt;
+        let name = CString::new(path.as_os_str().as_bytes()).ok()?;
+        let mut flags = libc::O_PATH | libc::O_CLOEXEC;
+        if !follow {
+            flags |= libc::O_NOFOLLOW;
+        }
+        // SAFETY: `name` is a NUL-terminated path that outlives the call.
+        let fd = unsafe { libc::open(name.as_ptr(), flags) };
+        if fd < 0 {
+            return None;
+        }
+        // SAFETY: the descriptor is this call's and is closed when `held` drops.
+        let held = unsafe { File::from_raw_fd(fd) };
+        if !held.metadata().ok()?.is_file() {
+            return None;
+        }
+        let file = File::open(format!("/proc/self/fd/{}", held.as_raw_fd())).ok()?;
+        file.metadata().ok()?.is_file().then_some(file)
+    }
+    #[cfg(all(unix, not(target_os = "linux")))]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut flags = libc::O_NONBLOCK;
+        if !follow {
+            flags |= libc::O_NOFOLLOW;
+        }
+        OpenOptions::new()
+            .read(true)
+            .custom_flags(flags)
+            .open(path)
+            .ok()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = follow;
+        File::open(path).ok()
+    }
+}
+
 pub(crate) fn remove_file_if_present(path: &Path) -> io::Result<()> {
     match fs::remove_file(path) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -251,8 +319,31 @@ pub(crate) fn same_file_contents(
 
 pub(crate) fn atomic_write(
     path: &Path,
+    mode: Option<u32>,
+    sync_directory: bool,
+    write: impl FnOnce(&mut File) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    stage(path, mode, sync_directory, false, write)
+}
+
+/// The same write, refusing to replace a file that appeared at `path`: the error
+/// keeps `AlreadyExists` as its root cause, so a caller can tell the cases apart.
+/// (Only the Linux desktop shortcut publishes this way; Windows has its own.)
+#[cfg(not(windows))]
+pub(crate) fn atomic_write_new(
+    path: &Path,
+    mode: Option<u32>,
+    sync_directory: bool,
+    write: impl FnOnce(&mut File) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    stage(path, mode, sync_directory, true, write)
+}
+
+fn stage(
+    path: &Path,
     _mode: Option<u32>,
     _sync_directory: bool,
+    no_clobber: bool,
     write: impl FnOnce(&mut File) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
     use anyhow::Context;
@@ -268,9 +359,16 @@ pub(crate) fn atomic_write(
             .set_permissions(fs::Permissions::from_mode(mode))?;
     }
     stage.as_file().sync_all()?;
-    stage
-        .persist(path)
-        .with_context(|| format!("Cannot save {}", crate::home::display(path)))?;
+    if no_clobber {
+        stage
+            .persist_noclobber(path)
+            .map_err(|error| anyhow::Error::new(error.error))
+            .with_context(|| format!("Cannot save {}", crate::home::display(path)))?;
+    } else {
+        stage
+            .persist(path)
+            .with_context(|| format!("Cannot save {}", crate::home::display(path)))?;
+    }
     #[cfg(unix)]
     if _sync_directory {
         File::open(dir)?.sync_all()?;

@@ -88,9 +88,14 @@ export global Preferences {
     callback choose-launcher-track(string);
     callback folder(string, bool);
     callback open(string);
-    in property <bool> desktop-shortcut;
+    in-out property <bool> desktop-shortcut;
     in property <bool> start-shortcut;
     callback shortcut(bool, bool);
+    // (Linux: whether a desktop shortcut can be made at all: no such folder, or a packaged build)
+    in property <bool> desktop-shortcut-available;
+    // (Linux: what happened to the shortcut, beside the checkbox; the page-wide
+    // status belongs to the other controls)
+    in-out property <string> shortcut-status;
     in property <bool> steam-tile;
     callback steam-tile-toggled(bool);
     in property <bool> menu-available;

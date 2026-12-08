@@ -61,6 +61,14 @@ fn show_storage(ui: &MainWindow, view: &crate::storage::Snapshot, index: usize) 
 }
 
 pub fn refresh(ui: &MainWindow, root: &Path) -> Result<()> {
+    // The shortcut's state comes from the disk and from nothing this function reads
+    // afterwards, so it is set first: a later failure must not leave the tick showing
+    // something the filesystem does not say.
+    #[cfg(not(windows))]
+    refresh_shortcut(
+        &ui.global::<Preferences>(),
+        home::variable("APPIMAGE").as_deref(),
+    );
     let data = home::settings(root)?;
     let p = ui.global::<Preferences>();
     let system = i18n::system();
@@ -178,8 +186,10 @@ pub fn refresh(ui: &MainWindow, root: &Path) -> Result<()> {
     p.set_keep_build_files(data["keepBuildFiles"].as_bool().unwrap_or(true));
     let menu = crate::desktop::Menu::locate();
     let current = home::variable("APPIMAGE");
+    let managed = crate::update::externally_managed();
     let (available, owns_entry) = match (current.as_deref(), menu) {
-        (Some(program), Some(menu)) => {
+        // A package-managed launcher leaves its menu entry to that package too.
+        (Some(program), Some(menu)) if !managed => {
             let owns = menu.belongs_to(program);
             (owns || menu.installed_target().is_none(), owns)
         }
@@ -195,9 +205,43 @@ pub fn refresh(ui: &MainWindow, root: &Path) -> Result<()> {
         }
         .into(),
     );
+    #[cfg(windows)]
+    p.set_desktop_shortcut_available(true);
     p.set_version(crate::update::own_tag().into());
     relocate::refresh(ui, root);
     Ok(())
+}
+
+/// The shortcut's own state, on its own so a failed read elsewhere cannot leave the
+/// tick showing something the disk does not say.
+#[cfg(not(windows))]
+fn refresh_shortcut(p: &Preferences, current: Option<&Path>) {
+    // Whether the control may be used at all is decided before anything is read: a
+    // package-managed launcher has no desktop integration to offer, and one without a
+    // real AppImage has no program to point an entry at.
+    let program = crate::desktop::own_appimage();
+    let eligible = program.is_some() && !crate::update::externally_managed();
+    // Then the folder's existence, and whether the file in it is this launcher's own:
+    // a file that is not is named when the player tries to replace it.
+    let shortcut = eligible.then(crate::desktop::Shortcut::locate).flatten();
+    let owns = match (current, shortcut.as_ref()) {
+        (Some(program), Some(shortcut)) => shortcut.belongs_to(program),
+        _ => false,
+    };
+    p.set_desktop_shortcut(owns);
+    p.set_desktop_shortcut_available(shortcut.is_some());
+    if !eligible {
+        // A control nobody may use has nothing to report.
+        p.set_shortcut_status("".into());
+        return;
+    }
+    // A shortcut the last install could not write is reported beside the checkbox
+    // that retries it. The note stays until an action here answers it.
+    if let Some(program) = program
+        && let Some(problem) = crate::desktop::shortcut_problem(&program)
+    {
+        p.set_shortcut_status(format!("The desktop shortcut could not be added: {problem}").into());
+    }
 }
 
 fn save(ui: &MainWindow, root: &Path, patch: Value) {
@@ -319,13 +363,47 @@ pub fn bind(ui: &MainWindow, root: &Path) -> Result<()> {
             ui.global::<Preferences>().set_menu_status(status.into());
         }
     });
-    #[cfg(windows)]
     {
         let (weak, path) = (ui.as_weak(), root.to_owned());
         p.on_shortcut(move |desktop, enabled| {
             if let Some(ui) = weak.upgrade() {
+                #[cfg(windows)]
                 let result = crate::update::game_shortcut(desktop, enabled);
+                // Linux has no Start menu: the applications-menu row owns that entry.
+                #[cfg(not(windows))]
+                let result = if desktop {
+                    crate::desktop::change_shortcut(enabled)
+                } else {
+                    Ok(())
+                };
                 let refreshed = refresh(&ui, &path);
+                #[cfg(not(windows))]
+                {
+                    // A failed preferences read is a page-wide error; the shortcut's
+                    // own hint says only what happened to the shortcut.
+                    if let Err(error) = &refreshed {
+                        ui.global::<Preferences>()
+                            .set_status(format!("{error:#}").into());
+                    }
+                    // The tick must show what the disk says even when that read failed,
+                    // and the operation just answered whatever the install left as a note.
+                    refresh_shortcut(
+                        &ui.global::<Preferences>(),
+                        crate::desktop::own_appimage().as_deref(),
+                    );
+                    if let Some(program) = crate::desktop::own_appimage() {
+                        crate::desktop::clear_shortcut_problem(&program);
+                    }
+                    // The shortcut has its own hint: an operation that went through
+                    // answers whatever was left there by the install or the last try.
+                    match result {
+                        Ok(()) => ui.global::<Preferences>().set_shortcut_status("".into()),
+                        Err(error) => ui
+                            .global::<Preferences>()
+                            .set_shortcut_status(format!("{error:#}").into()),
+                    }
+                }
+                #[cfg(windows)]
                 if let Err(error) = result.and(refreshed) {
                     ui.global::<Preferences>()
                         .set_status(format!("{error:#}").into());

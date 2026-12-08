@@ -30,6 +30,140 @@ pub(crate) fn system_cache_folder() -> Option<PathBuf> {
     xdg_folder("XDG_CACHE_HOME", ".cache")
 }
 
+/// The account's desktop folder, and whether XDG user dirs named it. A declared
+/// folder may still be missing (a fresh account) and is made on request; the plain
+/// `~/Desktop` fallback is only used when it is really there. A declaration that
+/// switches the desktop off leaves nothing to write to, and no fallback either.
+#[cfg(not(windows))]
+pub(crate) fn desktop_folder() -> Option<(PathBuf, bool)> {
+    let config = variable("XDG_CONFIG_HOME")
+        .filter(|path| path.is_absolute())
+        .or_else(|| std::env::home_dir().map(|home| home.join(".config")));
+    if let Some(desktop) =
+        config.and_then(|folder| user_dirs_desktop(&folder.join("user-dirs.dirs")))
+    {
+        return match desktop {
+            XdgDesktop::Named(folder) => Some((folder, true)),
+            XdgDesktop::Off => None,
+        };
+    }
+    std::env::home_dir().map(|home| (home.join("Desktop"), false))
+}
+
+#[cfg(not(windows))]
+enum XdgDesktop {
+    Named(PathBuf),
+    /// The player switched the desktop folder off (the specification says a value
+    /// equal to the home folder does that), or the value names no usable path.
+    Off,
+}
+
+/// `XDG_DESKTOP_DIR` from a `user-dirs.dirs` file, with a leading `$HOME` expanded.
+#[cfg(not(windows))]
+fn user_dirs_desktop(file: &Path) -> Option<XdgDesktop> {
+    // A small regular file, read through one non-blocking handle: a pipe or a huge
+    // file in that place must not stall or bloat a launcher start.
+    let text = crate::fsx::read_text(file, true, 64 * 1024)?;
+    let raw = text
+        .lines()
+        .map(str::trim)
+        .find_map(|line| line.strip_prefix("XDG_DESKTOP_DIR="))
+        .and_then(user_dirs_value)?;
+    let home = std::env::home_dir();
+    // Only a leading `$HOME` that was not escaped is the variable: `\$HOME/x` is a
+    // folder whose name starts with a dollar sign, and `$HOMELESS` is not home.
+    let folder = if raw == "$HOME" || raw.starts_with("$HOME/") {
+        // `$HOME`, `$HOME/`, `$HOME//` all name the home folder itself, which the
+        // specification says switches the desktop off.
+        let rest = &raw[5..];
+        if has_unescaped_dollar(rest) {
+            // `$HOME/$USER/x` is a shell expression, and this file is not a shell.
+            return Some(XdgDesktop::Off);
+        }
+        let rest = unescape_value(rest)?;
+        let rest = rest.trim_start_matches('/');
+        if rest.is_empty() {
+            return Some(XdgDesktop::Off);
+        }
+        home.as_ref()?.join(rest)
+    } else {
+        // An unescaped `$` names no path this can use; an escaped one is a dollar
+        // sign in the folder's name.
+        if has_unescaped_dollar(raw) {
+            return Some(XdgDesktop::Off);
+        }
+        PathBuf::from(unescape_value(raw)?)
+    };
+    if !folder.is_absolute() || Some(&folder) == home.as_ref() {
+        return Some(XdgDesktop::Off);
+    }
+    Some(XdgDesktop::Named(folder))
+}
+
+/// The value with its quotes left on, so the caller can see what was escaped: a
+/// double-quoted string, or a bare word ending at a space or a comment.
+#[cfg(not(windows))]
+fn user_dirs_value(line: &str) -> Option<&str> {
+    let Some(rest) = line.strip_prefix('"') else {
+        let bare = line.split([' ', '\t', '#']).next()?;
+        return (!bare.is_empty()).then_some(bare);
+    };
+    // The closing quote is the first one that is not escaped.
+    let mut escaped = false;
+    for (at, c) in rest.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match c {
+            '\\' => escaped = true,
+            '"' => return Some(&rest[..at]),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Whether a value holds a `$` a shell would have expanded, rather than an escaped
+/// one standing for the character itself.
+#[cfg(not(windows))]
+fn has_unescaped_dollar(value: &str) -> bool {
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                chars.next();
+            }
+            '$' => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// The escapes a double-quoted value can carry. The file is meant to be sourced by
+/// a shell, so `\\`, `\"`, `\$` and ``\` `` mean the character itself; a backslash
+/// before anything else is kept as it stands.
+#[cfg(not(windows))]
+fn unescape_value(value: &str) -> Option<String> {
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next()? {
+            escaped @ ('\\' | '"' | '$' | '`') => out.push(escaped),
+            other => {
+                out.push('\\');
+                out.push(other);
+            }
+        }
+    }
+    Some(out)
+}
+
 /// The per-user application data folder used by both launcher generations.
 pub(crate) fn system_data_folder() -> Result<PathBuf> {
     #[cfg(windows)]
@@ -469,6 +603,80 @@ fn resolve_shader_store(cache: &Path, explicit: Option<PathBuf>) -> Result<PathB
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(windows))]
+    #[test]
+    fn desktop_folder_follows_xdg_user_dirs() -> Result<()> {
+        let account = std::env::home_dir().context("Missing account home")?;
+        let t = tempfile::tempdir()?;
+        let file = t.path().join("user-dirs.dirs");
+        // A quoted path, with a translated name and a trailing comment.
+        fs::write(
+            &file,
+            "# written by xdg-user-dirs-update\nXDG_DESKTOP_DIR=\"$HOME/\u{c9}cran\" # mine\n",
+        )?;
+        assert!(
+            matches!(user_dirs_desktop(&file), Some(XdgDesktop::Named(folder)) if folder == account.join("\u{c9}cran"))
+        );
+        fs::write(&file, "XDG_DESKTOP_DIR=\"/srv/screens\"\n")?;
+        assert!(
+            matches!(user_dirs_desktop(&file), Some(XdgDesktop::Named(folder)) if folder == Path::new("/srv/screens"))
+        );
+        // An escaped quote in a folder name is a name, not a syntax error.
+        fs::write(&file, "XDG_DESKTOP_DIR=\"$HOME/My \\\"Desktop\\\"\"\n")?;
+        assert!(
+            matches!(user_dirs_desktop(&file), Some(XdgDesktop::Named(folder)) if folder == account.join("My \"Desktop\""))
+        );
+        // A repeated slash after `$HOME` is still the home folder, which switches the
+        // desktop off; the same spelling before a name is that folder.
+        fs::write(&file, "XDG_DESKTOP_DIR=\"$HOME//\"\n")?;
+        assert!(matches!(user_dirs_desktop(&file), Some(XdgDesktop::Off)));
+        fs::write(&file, "XDG_DESKTOP_DIR=\"$HOME///\"\n")?;
+        assert!(matches!(user_dirs_desktop(&file), Some(XdgDesktop::Off)));
+        fs::write(&file, "XDG_DESKTOP_DIR=\"$HOME//Screens\"\n")?;
+        assert!(
+            matches!(user_dirs_desktop(&file), Some(XdgDesktop::Named(folder)) if folder == account.join("Screens"))
+        );
+        // A dollar sign that was escaped is part of the folder's name, at home or
+        // anywhere else; an unescaped one is a shell expression and names nothing.
+        fs::write(&file, "XDG_DESKTOP_DIR=\"$HOME/Desk\\$Work\"\n")?;
+        assert!(
+            matches!(user_dirs_desktop(&file), Some(XdgDesktop::Named(folder)) if folder == account.join("Desk$Work"))
+        );
+        fs::write(&file, "XDG_DESKTOP_DIR=\"/srv/Desk\\$Work\"\n")?;
+        assert!(
+            matches!(user_dirs_desktop(&file), Some(XdgDesktop::Named(folder)) if folder == Path::new("/srv/Desk$Work"))
+        );
+        fs::write(&file, "XDG_DESKTOP_DIR=\"/srv/$USER\"\n")?;
+        assert!(matches!(user_dirs_desktop(&file), Some(XdgDesktop::Off)));
+        // An escape this does not know keeps its backslash, and a leading `$HOME`
+        // that was escaped is a folder name rather than the variable.
+        fs::write(&file, "XDG_DESKTOP_DIR=\"/srv/one\\qtwo\"\n")?;
+        assert!(
+            matches!(user_dirs_desktop(&file), Some(XdgDesktop::Named(folder)) if folder == Path::new("/srv/one\\qtwo"))
+        );
+        fs::write(&file, "XDG_DESKTOP_DIR=\"\\$HOME/Screens\"\n")?;
+        assert!(matches!(user_dirs_desktop(&file), Some(XdgDesktop::Off)));
+        // Home itself means the desktop is switched off, written as `$HOME` or as the
+        // account's own absolute path, and so does a variable that merely starts with
+        // `$HOME`, or a relative path.
+        fs::write(&file, "XDG_DESKTOP_DIR=\"$HOME\"\n")?;
+        assert!(matches!(user_dirs_desktop(&file), Some(XdgDesktop::Off)));
+        fs::write(
+            &file,
+            format!("XDG_DESKTOP_DIR=\"{}\"\n", account.display()),
+        )?;
+        assert!(matches!(user_dirs_desktop(&file), Some(XdgDesktop::Off)));
+        fs::write(&file, "XDG_DESKTOP_DIR=\"$HOMELESS/Desktop\"\n")?;
+        assert!(matches!(user_dirs_desktop(&file), Some(XdgDesktop::Off)));
+        fs::write(&file, "XDG_DESKTOP_DIR=\"relative\"\n")?;
+        assert!(matches!(user_dirs_desktop(&file), Some(XdgDesktop::Off)));
+        // Another XDG folder is not a desktop declaration at all.
+        fs::write(&file, "XDG_DOWNLOAD_DIR=\"$HOME/Downloads\"\n")?;
+        assert!(user_dirs_desktop(&file).is_none());
+        Ok(())
+    }
+
     #[test]
     fn shader_store_follows_cache_unless_overridden_or_disabled() -> Result<()> {
         let t = tempfile::tempdir()?;

@@ -424,21 +424,65 @@ fn first_launch(
     if !use_installed(installed, order, explicit) {
         if !explicit && !installed {
             match crate::choose_install(destination)? {
-                Some(true) => {}
-                Some(false) => {
+                Some(answer) if answer.install => {
+                    install()?;
+                    // The install is done: a shortcut that cannot be written is
+                    // reported and can be retried from Settings, and the installed
+                    // launcher still opens. Turning it into a failed first start
+                    // would hide a launcher that is already there.
+                    if let Err(error) = desktop_shortcut(
+                        destination,
+                        answer.shortcut,
+                        answer.shortcut_folder_present,
+                    ) {
+                        // A diagnostic must never interrupt the handoff, and stderr
+                        // can be closed: write, ignore.
+                        use std::io::Write as _;
+                        let _ = writeln!(
+                            std::io::stderr(),
+                            "Longshot could not add a desktop shortcut: {error:#}"
+                        );
+                        // The player started this AppImage from a file manager, so the
+                        // installed launcher carries the message into Settings instead.
+                        #[cfg(not(windows))]
+                        crate::desktop::note_shortcut_problem(destination, &error);
+                    }
+                }
+                Some(_) => {
                     crate::home::enable_portable(current)?;
                     return Ok(false);
                 }
                 None => return Ok(true),
             }
+        } else {
+            install()?;
         }
-        install()?;
     }
     launcher_command(destination)
         .args(args.iter().filter(|arg| *arg != "--install"))
         .spawn()
         .context("Could not start the installed launcher.")?;
     Ok(true)
+}
+
+/// The tick on the first-run question. Windows' install writes its own desktop and
+/// Start menu shortcuts, so only Linux acts on it.
+fn desktop_shortcut(program: &Path, wanted: bool, folder_present: bool) -> Result<()> {
+    #[cfg(not(windows))]
+    if wanted {
+        // The chooser offered the tick because a folder was there; if it went away
+        // since, say so instead of installing with no icon and no word, and never
+        // recreate a folder that was deliberately taken away.
+        let shortcut = crate::desktop::Shortcut::locate()
+            .context("The desktop folder is no longer available")?;
+        if folder_present && !shortcut.folder().is_some_and(|folder| folder.is_dir()) {
+            anyhow::bail!("The desktop folder is no longer available");
+        }
+        shortcut.register(program)?;
+    }
+    #[cfg(windows)]
+    let _ = (program, wanted, folder_present);
+    Ok(())
 }
 
 #[cfg(not(windows))]
@@ -564,7 +608,12 @@ pub(crate) fn take_over_shortcuts(program: &Path, previous: &Path) -> Result<()>
     return shortcuts::take_over(program, previous);
     #[cfg(not(windows))]
     {
-        let _ = (program, previous);
+        // The launcher's desktop entry follows the program. The menu entry is handled
+        // by `forget_installation` and the next install; this is the one file the
+        // player made on purpose.
+        if let Some(shortcut) = crate::desktop::Shortcut::locate() {
+            shortcut.take_over(previous, program)?;
+        }
         Ok(())
     }
 }

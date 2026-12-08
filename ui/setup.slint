@@ -8,6 +8,10 @@ export component SetupWindow inherits Window {
     in-out property <bool> cleanup;
     in property <string> removal-list;
     in property <string> description;
+    // Linux offers the desktop icon as a choice; Windows' install makes its own.
+    in property <bool> linux;
+    in property <bool> shortcut-available: true;
+    in-out property <bool> shortcut: true;
     callback confirmed();
     callback secondary();
     callback cancel();
@@ -52,6 +56,11 @@ export component SetupWindow inherits Window {
                 text: root.description;
                 color: Ink.muted;
                 wrap: word-wrap;
+            }
+
+            if !root.removing && root.linux && root.shortcut-available: CheckBox {
+                text: Locale.t("Desktop shortcut");
+                checked <=> root.shortcut;
             }
 
             if root.removing && root.removal-list == "": CheckBox {

@@ -1,0 +1,114 @@
+name: Release
+
+# Pushing a tag compiles the launcher for Windows and Linux, runs the tests, and
+# attaches the programs to the release. Nothing is published by hand: the tag is
+# the release. (Upstream's own releases are signed with the team's release key and
+# made by the forge CI; a fork's tag here makes unsigned test builds.)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            program: LongshotLauncher.exe
+            asset: YeetShot-${{ github.ref_name }}-windows-x64.exe
+          - os: ubuntu-24.04
+            program: LongshotLauncher
+            asset: YeetShot-${{ github.ref_name }}-linux-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        shell: bash
+        run: |
+          toolchain=$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)
+          rustup toolchain install "${toolchain:-stable}" --profile minimal
+          rustup default "${toolchain:-stable}"
+          rustc --version
+
+      - name: Linux libraries the Slint window links against
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1-dev libfreetype6-dev libxkbcommon-dev \
+            libx11-xcb-dev libxcursor-dev libxi-dev libxrandr-dev \
+            pkg-config clang
+          # (the program's own window needs a desktop at run time; the build does not)
+
+      - name: Build (release)
+        run: cargo build --release --locked
+
+      - name: Test (release)
+        run: cargo test --release --locked
+
+      - name: Stage the program
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/release/${{ matrix.program }}" "dist/${{ matrix.asset }}"
+          cd dist
+          if command -v sha256sum >/dev/null; then sha256sum "${{ matrix.asset }}" > "${{ matrix.asset }}.sha256"; fi
+          ls -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: List the compiled programs
+        run: find dist -type f -maxdepth 2 -exec ls -l {} \;
+      - name: Attach them to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: YeetShot ${{ github.ref_name }}
+          body: |
+            YeetShot Launcher, built from this fork's source.
+
+            **What this is:** the launcher that builds and plays YeetShot on Windows and Linux
+            from *your own* copy of the game. It carries **no game, no keys, no ROMFS and no
+            ExeFS** — you supply your own dump.
+
+            **What it does**
+            - **Direct3D 12 by default** on a play (`RX_D3D12=1`), on a game folder that carries
+              `longshot_d3d12.dll`; without it the game keeps its own choice.
+            - Builds the game with the builder it drives, and plays the result.
+            - Branded **YeetShot**, released by **Yeetbot159**.
+
+            **Compiled in this release:** Windows x64 and Linux x64, each built with the Rust
+            toolchain `rust-toolchain.toml` pins, and the test suite run before publishing.
+
+            **Not signed by the upstream release key** — this is a fork's build, so the upstream
+            launcher's updater cannot verify or install it.
+          files: dist/*/*
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false

@@ -1,0 +1,70 @@
+name: CI
+
+# Builds and tests the launcher on every push and pull request, on Windows and Linux.
+# (This is the fork's GitHub Actions, beside the upstream Forgejo workflow in .forgejo/:
+# that one also checks the pinned builder contract and the release keys, which live on
+# the team forge; these jobs check what can be checked here.)
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build, test, format and lint (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        shell: bash
+        run: |
+          if [ -f rust-toolchain.toml ]; then
+            rustup toolchain install "$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)" --profile minimal
+          fi
+          toolchain=$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)
+          rustup default "${toolchain:-stable}"
+          rustup component add rustfmt clippy
+          rustc --version && cargo --version
+
+      - name: Linux libraries the Slint window links against
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1-dev libfreetype6-dev libxkbcommon-dev \
+            libx11-xcb-dev libxcursor-dev libxi-dev libxrandr-dev \
+            pkg-config clang
+
+      - name: Cache the crate downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: crates-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+
+      - name: Build (release)
+        run: cargo build --release --locked
+
+      - name: Test (release)
+        run: cargo test --release --locked
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy (warnings are errors)
+        run: cargo clippy --release --locked --all-targets -- -D warnings

@@ -949,7 +949,9 @@ pub(super) fn save_nvidia_cache_choice(home: &Path, ticked: bool) -> String {
         Ok(()) => String::new(),
         Err(error) => format!(
             "{} {error:#}",
-            crate::i18n::now("Your NVIDIA shader cache choice could not be saved for later builds.")
+            crate::i18n::now(
+                "Your NVIDIA shader cache choice could not be saved for later builds."
+            )
         ),
     }
 }
@@ -977,9 +979,9 @@ fn raise_nvidia_cache(
         let mut save_warning = None;
         match change {
             Ok(change) => {
-                let raised = reading
-                    .as_ref()
-                    .is_ok_and(|after| after.is_some_and(|after| after.confirms_raise(change.saved)));
+                let raised = reading.as_ref().is_ok_and(|after| {
+                    after.is_some_and(|after| after.confirms_raise(change.saved))
+                });
                 let outcome = if raised {
                     "raised to 16 GB"
                 } else if change.saved {

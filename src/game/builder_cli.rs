@@ -125,6 +125,11 @@ pub(super) fn invoke_for(
         "LONGSHOT_BUILDER_EXE",
         super::process::launcher_executable()?,
     );
+    // (YeetShot's PC default: the Direct3D 12 back end. The game folder carries
+    // longshot_d3d12.dll; without it the game keeps its own choice.)
+    if play {
+        cmd.env("RX_D3D12", "1");
+    }
     cmd.arg(kind.name());
     arguments(&mut cmd, ctx, &kind);
     Ok(cmd)

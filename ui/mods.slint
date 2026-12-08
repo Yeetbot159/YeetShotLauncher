@@ -1065,7 +1065,7 @@ component RepositoryCard inherits Rectangle {
 }
 
 export component DefaultModSourcesDialog inherits ModalLayer {
-    wrap-focus(backwards) => { if backwards { go.focus(); } else { longshot.focus(); } }
+    wrap-focus(backwards) => { if backwards { go.focus(); } else { YeetShot.focus(); } }
     dismissed => { if !Mods.busy { Mods.action("installed"); } }
 
     DialogCard {
@@ -1084,8 +1084,8 @@ export component DefaultModSourcesDialog inherits ModalLayer {
                 padding-top: 6px;
                 padding-bottom: 6px;
                 spacing: 4px;
-                longshot := CheckBox {
-                    text: "Longshot Mods";
+                YeetShot := CheckBox {
+                    text: "YeetShot Mods";
                     checked: true;
                     enabled: !Mods.busy;
                 }
@@ -1111,7 +1111,7 @@ export component DefaultModSourcesDialog inherits ModalLayer {
                     label: Locale.t("Continue");
                     primary: true;
                     enabled: !Mods.busy;
-                    clicked => { Mods.default-sources(longshot.checked, banana.checked); }
+                    clicked => { Mods.default-sources(YeetShot.checked, banana.checked); }
                 }
             }
         }
@@ -1908,7 +1908,7 @@ export component ModsPage inherits Rectangle {
                                 Kicker { text: "·"; }
 
                                 CopyText {
-                                    text: Locale.t("Longshot's own mods") + " (" + (Mods.rows.length - Mods.own-count) + ")";
+                                    text: Locale.t("YeetShot's own mods") + " (" + (Mods.rows.length - Mods.own-count) + ")";
                                     color: Ink.muted;
                                     font-size: 13px;
                                     horizontal-stretch: 1;

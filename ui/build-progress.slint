@@ -124,7 +124,7 @@ export component BuildProgress inherits Rectangle {
                 }
 
                 if !root.problem: Note {
-                    text: root.done ? Locale.t("Built and installed. Your game is ready to play.") : Locale.t("You can keep using your PC while Longshot builds your game.");
+                    text: root.done ? Locale.t("Built and installed. Your game is ready to play.") : Locale.t("You can keep using your PC while YeetShot builds your game.");
                     font-size: 17px;
                     color: Ink.text;
                 }
@@ -321,7 +321,7 @@ export component BuildProgress inherits Rectangle {
                     clicked => { Game.confirm-stop(); }
                 }
                 if root.done: GameAction {
-                    text: Locale.t("Play Longshot");
+                    text: Locale.t("Play YeetShot");
                     primary: true;
                     sidebar-action: true;
                     enabled: !Game.playing;

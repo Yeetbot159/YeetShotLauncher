@@ -236,8 +236,8 @@ component NoticeCard inherits Rectangle {
 }
 
 export component MainWindow inherits Window {
-    title: "Longshot Launcher";
-    icon: @image-url("../assets/longshot-standalone.svg");
+    title: "YeetShot";
+    icon: @image-url("../assets/YeetShot-standalone.svg");
     preferred-width: 1280px;
     preferred-height: 800px;
     min-width: 440px;
@@ -358,10 +358,10 @@ export component MainWindow inherits Window {
                             Image {
                                 width: root.ultra-compact ? 30px : 44px;
                                 height: root.ultra-compact ? 30px : 44px;
-                                source: @image-url("../assets/longshot-standalone.svg");
+                                source: @image-url("../assets/YeetShot-standalone.svg");
                             }
                             if !root.narrow: Text {
-                                text: "Longshot Launcher";
+                                text: "YeetShot Launcher";
                                 color: Ink.text;
                                 font-family: Typography.brand-family;
                                 font-size: root.width < 1000px ? 20px : 23px;

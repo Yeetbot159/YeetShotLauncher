@@ -129,13 +129,13 @@ component WelcomeText inherits VerticalLayout {
             Image {
                 width: root.short-window ? 32px : 54px;
                 height: self.width;
-                source: @image-url("../assets/longshot-standalone.svg");
+                source: @image-url("../assets/YeetShot-standalone.svg");
                 accessible-role: none;
             }
         }
 
         PosterTitle {
-            text: root.short-window ? Locale.t("Welcome to Longshot") : Locale.t("Welcome to\nLongshot.");
+            text: root.short-window ? Locale.t("Welcome to YeetShot") : Locale.t("Welcome to\nYeetShot.");
             font-size: root.short-window ? 42px : root.compact ? 48px : 72px;
         }
     }
@@ -163,12 +163,12 @@ component WelcomeText inherits VerticalLayout {
             BuildPlayStep {
                 icon: @image-url("icons/file.svg");
                 title: Locale.t("Choose your game copy");
-                detail: Locale.t("Select a .nup or .nx file, or a folder containing romfs and exefs. Longshot checks your copy on this PC.");
+                detail: Locale.t("Select a .nup or .nx file, or a folder containing romfs and exefs. YeetShot checks your copy on this PC.");
             }
             Rule { }
             BuildPlayStep {
                 icon: @image-url("icons/gear.svg");
-                title: Locale.t("Build Longshot");
+                title: Locale.t("Build YeetShot");
                 detail: Locale.t("Pick a version and start the build.") + " " + Game.first-build-space
                     + " " + Locale.t("You can keep using your PC while it runs.");
             }
@@ -176,7 +176,7 @@ component WelcomeText inherits VerticalLayout {
             BuildPlayStep {
                 icon: @image-url("icons/play.svg");
                 title: Locale.t("Play from Home");
-                detail: Locale.t("Choose your built version and a save, then select Play Longshot.");
+                detail: Locale.t("Choose your built version and a save, then select Play YeetShot.");
             }
         }
     }
@@ -190,7 +190,7 @@ component WelcomeAbout inherits VerticalLayout {
     Statement {
         compact: root.compact;
         title: Locale.t("Made for PC");
-        detail: Locale.t("Longshot recompiles the game to run natively on your PC.");
+        detail: Locale.t("YeetShot recompiles the game to run natively on your PC.");
     }
     Statement {
         compact: root.compact;
@@ -210,7 +210,7 @@ component WelcomeAbout inherits VerticalLayout {
         compact: root.compact;
         positive: false;
         title: Locale.t("Not the game itself");
-        detail: Locale.t("Bring your own copy of the game. Longshot is an independent project.");
+        detail: Locale.t("Bring your own copy of the game. YeetShot is an independent project.");
     }
 }
 
@@ -462,7 +462,7 @@ component SourceText inherits VerticalLayout {
         accessible-role: text;
         accessible-label: intro;
 
-        private property <string> intro: Locale.t("Choose your own game file or drop it here. Longshot reads it on this PC and builds a separate PC version.");
+        private property <string> intro: Locale.t("Choose your own game file or drop it here. YeetShot reads it on this PC and builds a separate PC version.");
         for word in Game.intro-words(intro): Text {
             text: word;
             color: Ink.text;
@@ -482,7 +482,7 @@ component SourceText inherits VerticalLayout {
                 default-font-size: 15px;
                 link-color: Ink.gold;
                 vertical-alignment: center;
-                text: @markdown("[\{Locale.t("System requirements")} ↗](https://longshot.magicbean.dev/requirements/)");
+                text: @markdown("[\{Locale.t("System requirements")} ↗](https://YeetShot.magicbean.dev/requirements/)");
             }
             link-key := Pressable {
                 activate => { Game.requirements-link(); }
@@ -765,7 +765,7 @@ export component FilesStep inherits Rectangle {
                             clicked => { Game.skip-setup(); }
                         }
                         if !root.welcome: GameAction {
-                            text: Game.busy && Game.checking-file && !root.checked ? Locale.t("Verifying…") : Game.file-error ? Locale.t("Try again") : Locale.t("Build Longshot");
+                            text: Game.busy && Game.checking-file && !root.checked ? Locale.t("Verifying…") : Game.file-error ? Locale.t("Try again") : Locale.t("Build YeetShot");
                             primary: true;
                             sidebar-action: true;
                             enabled: !Game.busy && (Game.file-error || (root.checked && !Game.nvidia-cache-checking)) && Game.license == "" && !Game.folders-open;

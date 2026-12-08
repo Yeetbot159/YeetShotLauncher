@@ -142,7 +142,7 @@ impl Menu {
         );
         write(
             &self.icon,
-            include_bytes!("../assets/longshot-hero.png"),
+            include_bytes!("../assets/YeetShot-hero.png"),
             false,
         )?;
         write(&self.entry, entry.as_bytes(), true)
@@ -387,7 +387,7 @@ impl Shortcut {
         if !crate::players::is_file(&self.icon) {
             write(
                 &self.icon,
-                include_bytes!("../assets/longshot-hero.png"),
+                include_bytes!("../assets/YeetShot-hero.png"),
                 false,
             )?;
         }
@@ -861,7 +861,7 @@ mod tests {
         menu.install(&moved)?;
         assert_eq!(
             fs::read(&menu.icon)?,
-            include_bytes!("../assets/longshot-hero.png")
+            include_bytes!("../assets/YeetShot-hero.png")
         );
         assert_eq!(menu.installed_target().as_ref(), Some(&moved));
         assert!(fs::read_to_string(&menu.entry)?.contains("100%%.AppImage"));

@@ -2619,50 +2619,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "longshot-launcher"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ash",
- "base64",
- "build-tools",
- "chrono",
- "crc32fast",
- "embed-resource",
- "flate2",
- "gilrs",
- "html5gum",
- "image",
- "junction",
- "launcher-ui",
- "libc",
- "libloading",
- "open",
- "p256",
- "png",
- "pulldown-cmark",
- "rar-reader",
- "rfd",
- "serde",
- "serde_json",
- "sevenz-rust2",
- "sha2",
- "shlex",
- "slint",
- "sys-locale",
- "sysinfo",
- "tar",
- "tempfile",
- "toml",
- "ureq",
- "url",
- "windows",
- "windows-sys 0.61.2",
- "winreg",
- "zip",
-]
-
-[[package]]
 name = "lyon_algorithms"
 version = "1.0.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5971,6 +5927,50 @@ name = "yazi"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac366ea532fa8ee6a992cec9dea525b1dc284e69702f36c2ab5fbebadc81ec86"
+
+[[package]]
+name = "yeetshot-launcher"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ash",
+ "base64",
+ "build-tools",
+ "chrono",
+ "crc32fast",
+ "embed-resource",
+ "flate2",
+ "gilrs",
+ "html5gum",
+ "image",
+ "junction",
+ "launcher-ui",
+ "libc",
+ "libloading",
+ "open",
+ "p256",
+ "png",
+ "pulldown-cmark",
+ "rar-reader",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sevenz-rust2",
+ "sha2",
+ "shlex",
+ "slint",
+ "sys-locale",
+ "sysinfo",
+ "tar",
+ "tempfile",
+ "toml",
+ "ureq",
+ "url",
+ "windows",
+ "windows-sys 0.61.2",
+ "winreg",
+ "zip",
+]
 
 [[package]]
 name = "yeslogic-fontconfig-sys"

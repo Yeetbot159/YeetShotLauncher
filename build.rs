@@ -2,8 +2,8 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         println!("cargo:rerun-if-changed=assets/windows/launcher.rc");
         println!("cargo:rerun-if-changed=assets/windows/app.manifest");
-        println!("cargo:rerun-if-changed=assets/longshot.ico");
-        println!("cargo:rerun-if-changed=assets/longshot-hero.ico");
+        println!("cargo:rerun-if-changed=assets/YeetShot.ico");
+        println!("cargo:rerun-if-changed=assets/YeetShot-hero.ico");
         println!("cargo:rerun-if-env-changed=LONGSHOT_TAG");
         // The version resource names the release, so it is appended to the checked-in script.
         let tag = std::env::var("LONGSHOT_TAG").unwrap_or_else(|_| "dev".into());
@@ -35,13 +35,13 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "MagicBean"
-            VALUE "FileDescription", "Longshot Launcher"
+            VALUE "CompanyName", "Yeetbot159"
+            VALUE "FileDescription", "YeetShot"
             VALUE "FileVersion", "{tag}"
             VALUE "InternalName", "LongshotLauncher"
             VALUE "LegalCopyright", "Free software under GPL-3.0-or-later"
             VALUE "OriginalFilename", "LongshotLauncher.exe"
-            VALUE "ProductName", "Longshot Launcher"
+            VALUE "ProductName", "YeetShot"
             VALUE "ProductVersion", "{tag}"
         END
     END

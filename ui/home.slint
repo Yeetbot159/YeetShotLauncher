@@ -394,7 +394,7 @@ export component HomePage inherits Rectangle {
                         horizontal-padding: root.short-window ? 20px : 26px;
                         height: root.short-window ? 48px : 60px;
                         size: root.short-window ? 17px : 20px;
-                        label: Shell.crash-message != "" ? Locale.t("Play again") : Game.playing ? Locale.t("Playing") : root.updating ? Locale.t("Update and play") : root.installed ? Locale.t("Play Longshot") : Locale.t("Build Longshot");
+                        label: Shell.crash-message != "" ? Locale.t("Play again") : Game.playing ? Locale.t("Playing") : root.updating ? Locale.t("Update and play") : root.installed ? Locale.t("Play YeetShot") : Locale.t("Build YeetShot");
                         enabled: !Game.busy && !Game.playing;
                         clicked => { if Shell.crash-message != "" { Game.play(); } else if root.updating { Game.update-version(true); } else if root.installed { Game.play(); } else { Game.begin-build(); } }
                     }

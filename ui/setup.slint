@@ -16,8 +16,8 @@ export component SetupWindow inherits Window {
     callback secondary();
     callback cancel();
 
-    title: "Longshot Launcher";
-    icon: @image-url("../assets/longshot-standalone.svg");
+    title: "YeetShot Launcher";
+    icon: @image-url("../assets/YeetShot-standalone.svg");
     preferred-width: 520px;
     min-width: 360px;
     preferred-height: content.preferred-height;
@@ -41,7 +41,7 @@ export component SetupWindow inherits Window {
         }
         content := DialogBody {
             DialogTitle {
-                text: root.removing ? Locale.t("Uninstall the Longshot Launcher?") : Locale.t("Install the Longshot Launcher?");
+                text: root.removing ? Locale.t("Uninstall the YeetShot Launcher?") : Locale.t("Install the YeetShot Launcher?");
             }
 
             if !root.removing: VerticalLayout {
@@ -86,7 +86,7 @@ export component SetupWindow inherits Window {
                 }
             }
             if !root.removing: Text {
-                text: Locale.t("Keep the launcher here. Its data and cache go in the Longshot folder beside this download. Move them together to keep your portable setup.");
+                text: Locale.t("Keep the launcher here. Its data and cache go in the YeetShot folder beside this download. Move them together to keep your portable setup.");
                 color: Ink.muted;
                 wrap: word-wrap;
             }

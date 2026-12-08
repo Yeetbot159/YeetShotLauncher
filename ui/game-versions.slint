@@ -403,7 +403,7 @@ export component VersionsPage inherits Rectangle {
                 }
 
                 if root.inspected < 0: Note {
-                    text: Locale.t("Add a version to play Longshot on this PC.");
+                    text: Locale.t("Add a version to play YeetShot on this PC.");
                 }
 
                 PageList {
@@ -494,7 +494,7 @@ export component VersionsPage inherits Rectangle {
 
                 SideFooter {
                     GameAction {
-                        text: root.has-update ? Locale.t("Update and play") : root.inspected >= 0 ? Locale.t("Play") + " " + root.entry.title : Locale.t("Build Longshot");
+                        text: root.has-update ? Locale.t("Update and play") : root.inspected >= 0 ? Locale.t("Play") + " " + root.entry.title : Locale.t("Build YeetShot");
                         primary: true;
                         sidebar-action: true;
                         // (not while files are added to the cache: the play would build without them)

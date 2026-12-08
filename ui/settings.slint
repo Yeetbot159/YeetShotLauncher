@@ -155,10 +155,10 @@ component Category inherits Rectangle {
 export component SettingsPage inherits HorizontalLayout {
     private property <bool> show-licenses;
     private property <[{section: SettingsGroup, name: string, summary: string, help: string}]> categories: [
-        {section: SettingsGroup.game, name: Locale.t("Game"), summary: Locale.t("Game files and folders"), help: Locale.t("Your original game, Longshot data and build cache.")},
+        {section: SettingsGroup.game, name: Locale.t("Game"), summary: Locale.t("Game files and folders"), help: Locale.t("Your original game, YeetShot data and build cache.")},
         {section: SettingsGroup.mods, name: Locale.t("Mods"), summary: Locale.t("Tools for mod makers"), help: Locale.t("Tools for mod makers")},
         {section: SettingsGroup.launcher, name: Locale.t("Launcher"), summary: Locale.t("Language and updates"), help: Locale.t("Language, updates, shortcuts and sharing.")},
-        {section: SettingsGroup.storage, name: Locale.t("Storage"), summary: Locale.t("Disk usage and cleanup"), help: Locale.t("Review space used by Longshot on each drive.")},
+        {section: SettingsGroup.storage, name: Locale.t("Storage"), summary: Locale.t("Disk usage and cleanup"), help: Locale.t("Review space used by YeetShot on each drive.")},
         {section: SettingsGroup.nfc, name: Locale.t("NFC tags"), summary: Locale.t(Players.can-scan ? "Tag files and controller scans" : "The NFC folder"), help: Locale.t("Drop files or folders here to add your figures to the game's NFC tab.")},
         {section: SettingsGroup.troubleshooting, name: Locale.t("Troubleshooting"), summary: Locale.t("Logs") + " · " + Locale.t("Diagnostic report"), help: Locale.t("Fixes to try when something goes wrong, from gentlest to strongest.")}
     ];
@@ -191,7 +191,7 @@ export component SettingsPage inherits HorizontalLayout {
 
         VerticalLayout {
             spacing: 2px;
-            Hint { text: "Longshot Launcher " + Preferences.version; }
+            Hint { text: "YeetShot Launcher " + Preferences.version; }
             StyledText {
                 text: @markdown("\{Locale.t("by")} [Team MagicBean](https://magicbean.dev)");
                 default-font-size: 13px;
@@ -286,7 +286,7 @@ export component SettingsPage inherits HorizontalLayout {
                                     choose(path)=>{return Preferences.select-source(path);}
                                 }
                                 Folder {
-                                    label: Locale.t("Longshot data");
+                                    label: Locale.t("YeetShot data");
                                     description: Locale.t("Your profiles, saves, mods and installed versions.");
                                     key: "dataFolder";
                                     path: Preferences.data-folder;
@@ -373,7 +373,7 @@ export component SettingsPage inherits HorizontalLayout {
                                         text: Locale.t(Preferences.dlss5-gpu-line);
                                     }
                                     Hint {
-                                        text: Locale.fill(Locale.t("Longshot does not include or download NVIDIA's DLSS 5. Add the files you have: the launcher tells NVIDIA's own file from the community FP16 file and copies each to {0}, which every version uses and no update changes."), Preferences.dlss5-folder, "")
+                                        text: Locale.fill(Locale.t("YeetShot does not include or download NVIDIA's DLSS 5. Add the files you have: the launcher tells NVIDIA's own file from the community FP16 file and copies each to {0}, which every version uses and no update changes."), Preferences.dlss5-folder, "")
                                             + " " + Locale.t("They need a version built with NVIDIA DLSS. Turn DLSS 5 on in the game's Graphics tab. A file in a version's own ngx folder comes first.");
                                     }
                                 }
@@ -541,7 +541,7 @@ export component SettingsPage inherits HorizontalLayout {
                                 if root.show-licenses: VerticalLayout {
                                     spacing: 10px;
                                     document := Dropdown {
-                                        model: ["Longshot Launcher · GPL-3.0-or-later", "Atkinson Hyperlegible Next · OFL-1.1", "Inter · OFL-1.1", "Libertinus · OFL-1.1", "Longshot Display · OFL-1.1", "OptiScaler · GPL-3.0", "fakenvapi · MIT", "rar-reader · BSD-2-Clause", "sevenz-rust2 · Apache-2.0"];
+                                        model: ["YeetShot Launcher · GPL-3.0-or-later", "Atkinson Hyperlegible Next · OFL-1.1", "Inter · OFL-1.1", "Libertinus · OFL-1.1", "YeetShot Display · OFL-1.1", "OptiScaler · GPL-3.0", "fakenvapi · MIT", "rar-reader · BSD-2-Clause", "sevenz-rust2 · Apache-2.0"];
                                     }
                                     LicenseDocument {
                                         height: 240px;

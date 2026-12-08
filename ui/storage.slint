@@ -156,7 +156,7 @@ export component StorageSection inherits Rectangle {
                 cross-axis-alignment: center;
                 spacing: 8px;
                 Note {
-                    text: Locale.t("Review space used by Longshot on each drive.");
+                    text: Locale.t("Review space used by YeetShot on each drive.");
                     horizontal-stretch: 1;
                 }
                 if Preferences.drive-options.length > 0: Dropdown {
@@ -359,7 +359,7 @@ export component StorageReviewDialog inherits ModalLayer {
                         color: Ink.sand;
                     }
                     Note {
-                        text: StorageReview.reclaiming && Preferences.reclaim-previous ? (Preferences.reclaim-folder != "" ? Preferences.reclaim-folder + "\n" : "") + Locale.t("Only the listed generated files will be removed. The previous launcher may need to rebuild them. Saves, mods and original game files are kept.") : StorageReview.reclaiming ? Locale.t("Restoring a previous version or playing a game used only by the stable launcher may require rebuilding it. Older tools may need to download again. Your current installed versions, saves, mods and original game files are kept.") : StorageReview.reviewing ? Locale.t("Review the folders below. Finish running builds and close Longshot before removing data.") : Preferences.gc-review != "" ? Preferences.gc-review : StorageReview.pending-cache == "shader-cache" ? Locale.t("Longshot will prepare these shaders again the next time it needs them.") : Locale.t("The next build or play may take longer.");
+                        text: StorageReview.reclaiming && Preferences.reclaim-previous ? (Preferences.reclaim-folder != "" ? Preferences.reclaim-folder + "\n" : "") + Locale.t("Only the listed generated files will be removed. The previous launcher may need to rebuild them. Saves, mods and original game files are kept.") : StorageReview.reclaiming ? Locale.t("Restoring a previous version or playing a game used only by the stable launcher may require rebuilding it. Older tools may need to download again. Your current installed versions, saves, mods and original game files are kept.") : StorageReview.reviewing ? Locale.t("Review the folders below. Finish running builds and close YeetShot before removing data.") : Preferences.gc-review != "" ? Preferences.gc-review : StorageReview.pending-cache == "shader-cache" ? Locale.t("YeetShot will prepare these shaders again the next time it needs them.") : Locale.t("The next build or play may take longer.");
                     }
 
                     if StorageReview.reviewing: CheckBox {

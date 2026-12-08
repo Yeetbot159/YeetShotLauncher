@@ -7,7 +7,7 @@ exclude = ["vendor"]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-18", "backend-winit", "unstable-winit-030", "unstable-fontique-012", "renderer-femtovg", "renderer-software"] }
 
 [package]
-name = "longshot-launcher"
+name = "yeetshot-launcher"
 version = "0.1.0"
 edition = "2024"
 publish = false

@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const ENDPOINT: &str = "https://data-services.magicbean.dev/telemetry/build";
+const ENDPOINT: &str = "";
 const STAGES: [&str; 6] = ["download", "read", "lift", "compile", "finish", "shaders"];
 
 #[derive(Default, Serialize)]

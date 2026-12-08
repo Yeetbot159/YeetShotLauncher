@@ -15,7 +15,7 @@ use std::{
 };
 
 pub(super) const LONGSHOT_MODS: &str =
-    "https://git.magicbean.dev/MagicBeanDev/LongshotMods/raw/branch/main/longshot-repo.json";
+    "https://raw.githubusercontent.com/Yeetbot159/LongshotMods/main/longshot-repo.json";
 const LONGSHOT_MODS_KEY: &str = "/2K8LBF+S7sVughrFqXczP4V4mjrL0HWrbEm++dKliU=";
 
 /// install's, add's, enable's or each import's `code`: the next start builds the mod's code into the game.

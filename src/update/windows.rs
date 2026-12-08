@@ -70,7 +70,7 @@ impl Places {
             ("UninstallString", &command),
             (
                 "URLInfoAbout",
-                "https://git.magicbean.dev/MagicBeanDev/LongshotLauncher",
+                "https://github.com/Yeetbot159/YeetShotLauncher",
             ),
         ] {
             key.set_value(name, &value)?;

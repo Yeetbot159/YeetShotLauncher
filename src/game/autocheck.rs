@@ -365,7 +365,7 @@ mod tests {
         assert_eq!(choice(&rows[0], Some("2728"), &rows), Some(Choice::Picked));
         assert_eq!(number_text(" 2728 "), "#2728");
         assert_eq!(
-            number_text("https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/2728"),
+            number_text("https://github.com/Yeetbot159/Yeetshot/pulls/2728"),
             "#2728"
         );
         assert_eq!(number_text("abc"), "abc");

@@ -5,8 +5,8 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::io::Read;
 
 /// The website's News: every post's title, day, summary and page, newest first.
-const NEWS: &str = "https://longshot.magicbean.dev/news.json";
-const NEWS_PAGE: &str = "https://longshot.magicbean.dev/news/";
+const NEWS: &str = "https://raw.githubusercontent.com/Yeetbot159/Yeetshot/main/news.json";
+const NEWS_PAGE: &str = "https://raw.githubusercontent.com/Yeetbot159/Yeetshot/news/";
 /// The most posts the panel lists, and the most bytes read of the list.
 const NEWS_SHOWN: usize = 20;
 const NEWS_MAX_BYTES: u64 = 1 << 20;
@@ -32,7 +32,8 @@ fn news_posts(json: &[u8]) -> anyhow::Result<Vec<NewsPost>> {
         .posts
         .into_iter()
         .filter(|p| {
-            p.url.starts_with("https://longshot.magicbean.dev/") && !p.title.trim().is_empty()
+            p.url.starts_with("https://raw.githubusercontent.com/Yeetbot159/Yeetshot/")
+        && !p.title.trim().is_empty()
         })
         .take(NEWS_SHOWN)
         .map(|p| NewsPost {
@@ -111,7 +112,7 @@ pub fn bind(ui: &MainWindow) {
     });
     let weak = ui.as_weak();
     ui.global::<Shell>().on_open_post(move |url| {
-        if !url.starts_with("https://longshot.magicbean.dev/") {
+        if !url.starts_with("https://raw.githubusercontent.com/Yeetbot159/Yeetshot/") {
             return;
         }
         if let Err(e) = open::that_detached(url.as_str())
@@ -138,9 +139,9 @@ mod tests {
     fn news_keeps_the_websites_posts_in_order() {
         let json = br#"{"posts": [
             {"title": "Longshot 4.0", "date": "2026-12-05", "description": "Out today.",
-             "url": "https://longshot.magicbean.dev/news/longshot-4-0-0/"},
+             "url": "https://raw.githubusercontent.com/Yeetbot159/Yeetshot/news/longshot-4-0-0/"},
             {"title": "Elsewhere", "date": "2026-12-01", "url": "https://example.com/"},
-            {"title": "Older", "date": "2026-11-01", "url": "https://longshot.magicbean.dev/news/older/"}
+            {"title": "Older", "date": "2026-11-01", "url": "https://raw.githubusercontent.com/Yeetbot159/Yeetshot/news/older/"}
         ]}"#;
         let posts = news_posts(json).unwrap();
         let titles: Vec<&str> = posts.iter().map(|p| p.title.as_str()).collect();

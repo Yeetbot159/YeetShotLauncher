@@ -247,7 +247,7 @@ fn bind_builder(game: &Game<'_>, session: &Rc<Bindings>) {
     }));
     game.on_intro_words(|intro| super::labels(intro.split_whitespace().map(str::to_owned)));
     game.on_requirements_link(session.action(|_, _, _| {
-        open::that_detached("https://longshot.magicbean.dev/requirements/")?;
+        open::that_detached("https://github.com/Yeetbot159/Yeetshot/blob/main/docs/requirements/")?;
         Ok(())
     }));
     game.on_begin_build(

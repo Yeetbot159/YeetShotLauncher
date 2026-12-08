@@ -447,7 +447,7 @@ pub fn bind(ui: &MainWindow, root: &Path) -> Result<()> {
     let weak = ui.as_weak();
     p.on_open(move |key| {
         let destination = match key.as_str() {
-            "privacy" => "https://longshot.magicbean.dev/privacy/",
+            "privacy" => "https://github.com/Yeetbot159/Yeetshot/blob/main/docs/privacy/",
             path if Path::new(path).is_absolute() && Path::new(path).is_dir() => path,
             path if Path::new(path).is_absolute() && Path::new(path).is_file() => {
                 let Some(parent) = Path::new(path).parent().and_then(Path::to_str) else {

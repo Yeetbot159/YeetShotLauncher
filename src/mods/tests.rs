@@ -123,9 +123,9 @@ fn a_mod_says_what_it_does_and_links_to_its_source_above_its_licence() {
     );
     assert_eq!(
         super::view::shown_link(
-            "https://git.magicbean.dev/HumanBean/LongshotMods/src/branch/main/mods/map-journal"
+            "https://github.com/Yeetbot159/HumanBean/LongshotMods/src/branch/main/mods/map-journal"
         ),
-        "git.magicbean.dev/…/mods/map-journal"
+        "github.com/…/mods/map-journal"
     );
     // (no description: the summary; neither: no section)
     assert_eq!(

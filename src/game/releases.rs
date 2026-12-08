@@ -18,9 +18,9 @@ pub(super) const PLATFORM: &str = if cfg!(windows) {
 };
 pub(super) const RELEASE_RECORD: &str = "longshot_release.json";
 /// Longshot's pages on the forge: a pull request's, a commit's.
-const LONGSHOT_PAGE: &str = "https://git.magicbean.dev/MagicBeanDev/Longshot";
-const PULLS: &str = "https://beanstalk.magicbean.dev/api/v1/public/pulls";
-const FORGE_PULLS: &str = "https://git.magicbean.dev/api/v1/repos/MagicBeanDev/Longshot/pulls";
+const LONGSHOT_PAGE: &str = "https://github.com/Yeetbot159/Yeetshot";
+const PULLS: &str = "https://api.github.com/repos/Yeetbot159/Yeetshot/pulls?state=open&per_page=30";
+const FORGE_PULLS: &str = "https://api.github.com/repos/Yeetbot159/Yeetshot/pulls";
 
 #[derive(Clone, Debug)]
 pub(super) struct Source {
@@ -257,7 +257,7 @@ fn sha(value: &Value) -> Result<String> {
 
 pub(super) fn pr_number(raw: &str) -> Result<u64> {
     let raw = raw.trim().split(" · ").next().unwrap_or_default();
-    let prefix = "git.magicbean.dev/MagicBeanDev/Longshot/pulls/";
+    let prefix = "github.com/Yeetbot159/Yeetshot/pulls/";
     let number = if let Some(s) = raw.trim_start_matches("https://").strip_prefix(prefix) {
         s.split(['/', '#', '?']).next().unwrap_or_default()
     } else {
@@ -360,7 +360,7 @@ pub(super) fn resolve(track: &str, number: &str) -> Result<Target> {
         }
         "Main" => {
             let main = json_url(
-                "https://git.magicbean.dev/api/v1/repos/MagicBeanDev/Longshot/branches/main",
+                "https://api.github.com/repos/Yeetbot159/Yeetshot/branches/main",
             )?;
             let commit = sha(&main["commit"]["id"])?;
             Ok(Target::Source(Source {
@@ -1201,10 +1201,10 @@ mod tests {
     #[test]
     fn refuses_other_repo_for_named_pr() {
         assert_eq!(
-            pr_number("https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/3/files").unwrap(),
+            pr_number("https://github.com/Yeetbot159/Yeetshot/pulls/3/files").unwrap(),
             3
         );
-        assert!(pr_number("https://git.magicbean.dev/other/Longshot/pulls/3").is_err());
+        assert!(pr_number("https://github.com/Yeetbot159/other/Longshot/pulls/3").is_err());
         assert!(pr_number("3x").is_err());
     }
     #[test]

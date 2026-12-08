@@ -17,7 +17,7 @@ use std::{
 // GitHub REST path; `CDN` is the upstream forge's edge and is not used for GitHub URLs.)
 const ORIGIN: &str = "https://api.github.com";
 const ORIGIN_OWNER: &str = "Yeetbot159";
-const CDN: &str = "https://git-cdn.magicbean.dev";
+const CDN: &str = "";
 const RELEASE_KEYS: &str = include_str!("../../assets/keys/release_keys.json");
 const MAX_ASSET: u64 = 16 << 30;
 
@@ -113,7 +113,7 @@ fn body(url: &str) -> Result<ureq::Body> {
         url.starts_with("https://"),
         "A release file must use HTTPS."
     );
-    if let Some(path) = url.strip_prefix("https://git.magicbean.dev/") {
+    if let Some(path) = url.strip_prefix("https://github.com/Yeetbot159/") {
         if env::var("LONGSHOT_LAUNCHER_NO_CDN").as_deref() != Ok("1") {
             match get(&format!("{CDN}/{path}")) {
                 Ok(r) => return Ok(r.into_body()),

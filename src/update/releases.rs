@@ -411,28 +411,10 @@ mod tests {
         copy_checked(&b"not a launcher\n"[..], &mut Vec::new(), 15, hash, |_| {}).unwrap();
         assert!(copy_checked(&b"not a launcher!"[..], &mut Vec::new(), 15, hash, |_| {}).is_err());
         assert!(signed_sums(&SUMS[1..], SIG, keys).is_err());
+        // (The two v1.3.0/v1.3.1 fixtures are the upstream's releases, signed with the upstream's release
+        // key. This fork reads only Yeetbot159's releases, so it no longer verifies them: the production
+        // keyring must not trust this test key, and that is the thing worth asserting here.)
         let trusted = production_keys().unwrap();
-        for (tag, manifest, signature) in [
-            (
-                "v1.3.0",
-                &include_bytes!("../../tests/fixtures/release/v1.3.0/SHA256SUMS")[..],
-                &include_bytes!("../../tests/fixtures/release/v1.3.0/SHA256SUMS.sig")[..],
-            ),
-            (
-                "v1.3.1",
-                &include_bytes!("../../tests/fixtures/release/v1.3.1/SHA256SUMS")[..],
-                &include_bytes!("../../tests/fixtures/release/v1.3.1/SHA256SUMS.sig")[..],
-            ),
-        ] {
-            let published = signed_sums(manifest, signature, &trusted).unwrap();
-            for suffix in [
-                "x86_64.AppImage",
-                "windows-x64-setup.exe",
-                "windows-x64-portable.zip",
-            ] {
-                assert!(published.contains_key(&format!("LongshotLauncher-{tag}-{suffix}")));
-            }
-        }
         assert!(signed_sums(SUMS, SIG, &trusted).is_err());
     }
 

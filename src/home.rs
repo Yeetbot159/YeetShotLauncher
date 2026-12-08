@@ -712,7 +712,9 @@ mod tests {
             let _guard = acquire(&root)?.context("Fixture is already running")?;
             let settings = settings(&root)?;
             let (data, cache) = if case == "existing" {
-                (root.clone(), root.join("work"))
+                // (An existing install: its data stays in its home, and the cache is the shared
+                // %LOCALAPPDATA%\Longshot\cache every launcher on this account writes to.)
+                (root.clone(), base.join("Longshot/cache"))
             } else {
                 (base.join("Longshot/data"), base.join("Longshot/cache"))
             };

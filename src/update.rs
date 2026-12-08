@@ -646,7 +646,7 @@ fn start_check(ui: &MainWindow, home: PathBuf, next: Arc<Mutex<Option<Offer>>>) 
             .and_then(|s| s["launcherChannel"].as_str())
             .unwrap_or_default()
             .to_owned();
-        let result = list_releases("LongshotLauncher").map(|listed| {
+        let result = list_releases("YeetShotLauncher").map(|listed| {
             let notes = launcher_notes(&listed);
             let checked = settings.and_then(|_| {
                 if externally_managed() {

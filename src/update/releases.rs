@@ -13,7 +13,10 @@ use std::{
     time::Duration,
 };
 
-const ORIGIN: &str = "https://git.magicbean.dev";
+// (YeetShot's releases live on Yeetbot159's GitHub. The `api` function below builds the
+// GitHub REST path; `CDN` is the upstream forge's edge and is not used for GitHub URLs.)
+const ORIGIN: &str = "https://api.github.com";
+const ORIGIN_OWNER: &str = "Yeetbot159";
 const CDN: &str = "https://git-cdn.magicbean.dev";
 const RELEASE_KEYS: &str = include_str!("../../assets/keys/release_keys.json");
 const MAX_ASSET: u64 = 16 << 30;
@@ -124,7 +127,7 @@ fn body(url: &str) -> Result<ureq::Body> {
                 },
             }
         }
-        if path.contains("/releases/download/") || path.starts_with("api/packages/") {
+        if path.starts_with("api/packages/") {
             let separator = if url.contains('?') { '&' } else { '?' };
             return Ok(get(&format!("{url}{separator}cdn=0"))?.into_body());
         }
@@ -153,11 +156,11 @@ fn bytes(url: &str, max: u64) -> Result<Vec<u8>> {
 
 fn api(repo: &str) -> Result<String> {
     ensure!(
-        matches!(repo, "Longshot" | "LongshotLauncher"),
+        matches!(repo, "Yeetshot" | "YeetShotLauncher"),
         "Unknown release repository."
     );
     Ok(format!(
-        "{ORIGIN}/api/v1/repos/MagicBeanDev/{repo}/releases"
+        "{ORIGIN}/repos/{ORIGIN_OWNER}/{repo}/releases"
     ))
 }
 

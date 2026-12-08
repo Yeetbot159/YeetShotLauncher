@@ -216,7 +216,7 @@ pub(super) fn latest(track: &str) -> Result<String> {
         track != "stable" || super::STABLE_BUILDS_AVAILABLE,
         super::STABLE_UNAVAILABLE
     );
-    let list = update::list_releases("Longshot")?;
+    let list = update::list_releases("Yeetshot")?;
     list.into_iter()
         .filter_map(|r| {
             let key = update::channel_order(&r.tag_name, track, 3)?;

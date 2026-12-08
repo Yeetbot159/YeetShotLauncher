@@ -15,7 +15,7 @@ pub(super) struct Catalog {
 
 impl Catalog {
     pub fn fetch(installed: &[String]) -> Result<Self> {
-        let releases = update::list_releases("Longshot")?;
+        let releases = update::list_releases("Yeetshot")?;
         let by_channel = |channel: &str| {
             let mut rows = releases
                 .iter()

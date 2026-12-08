@@ -62,7 +62,10 @@ pub(crate) fn playable_folders(root: &Path) -> anyhow::Result<Vec<std::path::Pat
 pub(crate) use prune::move_lease;
 mod notes;
 mod offline;
+mod runtime_files;
 pub(crate) use notes::launcher_body;
+/// The Versions page is shown again: which game folder a profile builds into is asked anew (mods may have moved it).
+pub use runtime_files::forget as forget_build_folders;
 mod nvidia;
 pub use nvidia::handle_nvidia_cache_argument;
 #[cfg(any(windows, test))]
@@ -382,6 +385,23 @@ pub fn refresh(ui: &MainWindow, home_dir: &Path) {
                             &info::folder(&version.folder, &profile).join("longshot_build.json"),
                         )
                         .is_ok_and(|record| info::streamline_placed(&record)),
+                    // (the version's builder says where the profile's game folder is, off this thread: nothing
+                    // until it has, then the page is refreshed)
+                    left_out: ModelRc::new(slint::VecModel::from(if inspected {
+                        runtime_files::left_out(
+                            &runtime_files::found(ui, home_dir, &version.folder, &profile)
+                                .unwrap_or_default(),
+                            &inspected_modules,
+                        )
+                        .into_iter()
+                        .map(|l| crate::LeftOutModule {
+                            name: l.name.into(),
+                            url: l.url.into(),
+                        })
+                        .collect()
+                    } else {
+                        Vec::new()
+                    })),
                     copy_suffix,
                     title: title.into(),
                     subtitle: subtitle.into(),

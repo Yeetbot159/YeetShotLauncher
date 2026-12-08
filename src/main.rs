@@ -143,6 +143,7 @@ fn navigate(ui: &MainWindow, root: &Path, page: Page) {
         Page::Versions | Page::Build | Page::Launch => Ok(()),
     };
     if matches!(page, Page::Home | Page::Versions) {
+        game::forget_build_folders();
         game::refresh(ui, root);
     }
     ui.global::<Shell>().set_popup(Popup::Closed);

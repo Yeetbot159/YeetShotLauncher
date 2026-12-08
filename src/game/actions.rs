@@ -230,6 +230,16 @@ pub fn bind(ui: &MainWindow, home_dir: PathBuf) -> super::preload::Downloads {
 
 fn bind_builder(game: &Game<'_>, session: &Rc<Bindings>) {
     game.on_pick_offline(session.action(super::offline::pick));
+    game.on_add_runtime_files(session.action(super::runtime_files::pick));
+    game.on_open_runtime_download(session.with_argument(|_, _, _, url: SharedString| {
+        // (only a vendor's archive on GitHub, as runtime_files names it)
+        ensure!(
+            url.starts_with("https://github.com/") && url.ends_with(".zip"),
+            "Only a vendor's ZIP on GitHub can be opened here."
+        );
+        open::that_detached(url.as_str())?;
+        Ok(())
+    }));
     game.on_prepare_tools(session.action(|window, home, work| {
         keep_offered_streamline(&window.global::<Game>(), cfg!(windows));
         super::preload::start(window, home, work);
@@ -685,7 +695,7 @@ fn version_at(window: &MainWindow, home: &Path, index: i32) -> Result<versions::
         .context("This version is no longer in the library.")
 }
 
-fn inspected_version(window: &MainWindow, home: &Path) -> Result<versions::Version> {
+pub(super) fn inspected_version(window: &MainWindow, home: &Path) -> Result<versions::Version> {
     let id = window.global::<Game>().get_inspected_version();
     if id.is_empty() {
         return versions::selected(home, None);
@@ -719,6 +729,11 @@ fn bind_library(game: &Game<'_>, session: &Rc<Bindings>) {
         Ok(())
     }));
     game.on_play_version(session.with_argument(|window, home, work, index| {
+        // (every Play of the page comes here: none while files are added to the cache, which it would build without)
+        ensure!(
+            !window.global::<Game>().get_runtime_files_busy(),
+            "Wait for the files you added to be checked."
+        );
         activate_version(window, home, index)?;
         work.guard().finished_build = None;
         super::mod_review::play(window, home, work)

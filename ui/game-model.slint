@@ -2,6 +2,8 @@ import { LogEntry } from "log-viewer.slint";
 export enum GameStep { files, welcome, settings, building, ready, problem }
 
 export struct BuildStageRow { marker: string, title: string, detail: string }
+// (an upscaler the build left out: its name, the vendor's ZIP that holds its files)
+export struct LeftOutModule { name: string, url: string }
 export struct VersionRow {
     id: string,
     tag: string,
@@ -21,7 +23,9 @@ export struct VersionRow {
     pr-number: string,
     pr-name: string,
     pr-by: string,
-    pr-approved: bool
+    pr-approved: bool,
+    // (upscalers the inspected version's build left out: their files couldn't be downloaded)
+    left-out: [LeftOutModule]
 }
 export struct SourceCandidate { path: string, folder: bool }
 export struct ReleaseNote { tag: string, body: string }
@@ -177,6 +181,13 @@ export global Game {
     in-out property <bool> offline-busy;
     in-out property <string> offline-note;
     callback pick-offline();
+    // Add files you downloaded (game/runtime_files.rs): the version it was for, busy, what it said.
+    in-out property <string> runtime-files-for;
+    in-out property <bool> runtime-files-busy;
+    in-out property <string> runtime-files-note;
+    in-out property <bool> runtime-files-error;
+    callback add-runtime-files();
+    callback open-runtime-download(string);
     in-out property <string> language: "en-US";
     in-out property <[string]> languages;
     // (each of languages by its own name, in the same order: what the Game language dropdowns show)

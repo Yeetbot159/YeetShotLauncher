@@ -2497,5 +2497,14 @@
   "THE FILE FOR THIS PC": "EL ARCHIVO PARA ESTE PC",
   "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "El programa en sí: no los archivos .json, .zip, .zst-patch ni de símbolos que lo acompañan.",
   "Use a builder you downloaded": "Usar un builder descargado",
-  "Use a builder you downloaded.": "Usa un builder que descargaste."
+  "Use a builder you downloaded.": "Usa un builder que descargaste.",
+  "Add files you downloaded": "Añadir archivos descargados",
+  "Checking the files…": "Comprobando los archivos…",
+  "Choose the ZIP you downloaded": "Elige el ZIP que descargaste",
+  "Download this ZIP on any device, then add it here:": "Descarga este ZIP en cualquier dispositivo y luego añádelo aquí:",
+  "Some files were added, but not all an upscaler needs. Check it's the ZIP linked above.": "Se añadieron algunos archivos, pero no todos los que necesita un escalador. Comprueba que sea el ZIP enlazado arriba.",
+  "Open download link": "Abrir enlace de descarga",
+  "{0} is ready. Play adds it to the game.": "{0} está listo. Jugar lo añade al juego.",
+  "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} quedó fuera de esta compilación: sus archivos no se pudieron descargar en este PC.",
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "El builder de esta versión no indica el ZIP; el registro de su compilación sí. Descárgalo en cualquier dispositivo y luego añádelo aquí."
 }

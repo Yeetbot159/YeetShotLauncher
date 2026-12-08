@@ -2395,5 +2395,14 @@
   "THE FILE FOR THIS PC": "適用於這台電腦的檔案",
   "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "程式本身：不是旁邊的 .json、.zip、.zst-patch 或符號檔案。",
   "Use a builder you downloaded": "使用下載的建置器",
-  "Use a builder you downloaded.": "使用你下載的建置器。"
+  "Use a builder you downloaded.": "使用你下載的建置器。",
+  "Add files you downloaded": "新增已下載的檔案",
+  "Checking the files…": "正在檢查檔案…",
+  "Choose the ZIP you downloaded": "選擇你下載的 ZIP",
+  "Download this ZIP on any device, then add it here:": "在任何裝置上下載此 ZIP，然後在這裡新增：",
+  "Some files were added, but not all an upscaler needs. Check it's the ZIP linked above.": "已新增部分檔案，但還不是超解析度所需的全部檔案。請確認它是上方連結的 ZIP。",
+  "Open download link": "開啟下載連結",
+  "{0} is ready. Play adds it to the game.": "{0} 已就緒。開始遊戲時會加入遊戲。",
+  "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} 未包含在此建置中：無法在這台電腦下載其檔案。",
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "此版本的建置器未指明 ZIP，其建置記錄中有。請在任何裝置上下載，然後在這裡新增。"
 }

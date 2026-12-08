@@ -84,15 +84,46 @@ def compare_builder(longshot):
     actual_uid = re.search(r'const UID: &str = "([a-f0-9]+)"', saves)
     check("Save user", actual_uid[1], f"{int(uid[2], 16):016x}{int(uid[1], 16):016x}")
 
-    packs = read(longshot, "scripts/devtools/packs.py")
+    # The renderer's cache files, as the builder's runtimes share them (dev_runtime.rs's SHARED, and the play files its
+    # comment names).
+    dev_runtime = read(longshot, "builder/crates/build-driver/src/dev_runtime.rs")
     shaders = read(ROOT, "src/storage/shaders.rs")
-    expected_caches = list(ast.literal_eval(assigned(packs, "CACHES")))
+    expected_caches = re.findall(r'"([^"]+)"', rust_array(dev_runtime, "SHARED"))
     # The builder seeds this notes file to prepare shaders. Storage cleanup preserves it.
     expected_caches.remove("longshot_pipelines.bin")
-    check("Removable shader cache names", re.findall(r'"([^"]+)"', rust_array(shaders, "GAME_FILES")), expected_caches)
-    play = ast.literal_eval(assigned(packs, "PLAY_FILES").args[0])
-    prefix = re.search(r'\.strip_prefix\("([^"]+)"\)', shaders[shaders.index("fn is_game_cache"):])[1]
-    check("Play pipeline cache name", f"{prefix}[0-9]+\\.bin", play)
+    check("Removable shader cache names", sorted(re.findall(r'"([^"]+)"', rust_array(shaders, "GAME_FILES"))),
+          sorted(expected_caches))
+    # (the play files: `<prefix><n><suffix>`, a number between, as the builder names them and the launcher matches them)
+    play = re.search(r"`(longshot_vk_pipelines_play_)<n>(\.bin)`", dev_runtime)
+    if play is None:
+        raise SystemExit("Cannot find the play pipeline files in dev_runtime.rs; update the contract check.")
+    matcher = shaders[shaders.index("fn is_game_cache"):]
+    matcher = matcher[:matcher.index("\n}\n")]
+    prefix = re.search(r'\.strip_prefix\("([^"]+)"\)', matcher)
+    suffix = re.search(r'\.strip_suffix\("(\.[a-z]+)"\)\)', matcher)
+    numbered = "is_ascii_digit" in matcher
+    check("Play pipeline cache name", (prefix and prefix[1], suffix and suffix[1], numbered), (play[1], play[2], True))
+
+    # An upscaler a build left out (src/game/runtime_files.rs): the record's `left_out`, the vendor's archive the
+    # launcher links (the builder's own repository and pin, its archive URL's form), and `runtimes import`'s command and
+    # answer.
+    folder = read(longshot, "builder/crates/build-driver/src/folder.rs")
+    if not re.search(r"pub left_out: Vec<Upscaler>", folder):
+        raise SystemExit("The build record has no left_out; update the contract check.")
+    if 'format!("https://github.com/{repo}/archive/{commit}.zip")' not in runtimes:
+        raise SystemExit("The builder's archive URL changed form; update runtime_files.rs and the contract check.")
+    for name in ("DLSS_REPO", "FSR_REPO", "XESS_REPO"):
+        repo = re.search(rf'const {name}: \(&str, &str\) = \("([^"]+)", "([0-9a-f]{{40}})"\);', runtimes)
+        if repo is None:
+            raise SystemExit(f"Cannot find {name} in runtimes.rs; update the contract check.")
+        check(f"{name}'s archive", bool(re.search(rf'"https://github\.com/{re.escape(repo[1])}/blob/{repo[2]}/', licenses)), True)
+    main_rs = read(longshot, "builder/crates/longshot-builder/src/main.rs")
+    command = read(longshot, "builder/crates/longshot-builder/src/runtimes_cmd.rs")
+    if 'Some("runtimes") =>' not in main_rs or 'Some("import")' not in command:
+        raise SystemExit("The builder has no `runtimes import`; update the contract check.")
+    for field in ('"files"', '"ready"'):
+        if f"fields.insert({field}.into()" not in command:
+            raise SystemExit(f"`runtimes import`'s answer has no {field}; update runtime_files.rs and the contract check.")
 
     events = read(longshot, "docs/dev/reference/build-events.md")
     codes = events.split("## Codes\n", 1)[1].split("\n## ", 1)[0]
@@ -104,6 +135,11 @@ def compare_builder(longshot):
         expected = re.findall(r"(?:^|, )`([a-z_0-9]+)`", cell)
         check(label, sorted(re.findall(r'"([^"]+)"', rust_array(process, name))), sorted(expected))
     documented = {code for code in re.findall(r"`([a-z][a-z0-9_]+)`", codes)}
+    # (codes only older builders say, which a version installed before can still be: the launcher keeps handling them)
+    documented |= {
+        "mod_tooling_missing",  # (a builder without the Mod API's crate, before Longshot #2822)
+        "mod_needs_import",  # (a mod in an emulator's layout, said by builders before the pinned one)
+    }
     for path in ("src/mods/builder.rs", "src/game/launch.rs"):
         source = read(ROOT, path)
         for code in re.findall(r'\["code"\] == "([a-z_]+)"', source):

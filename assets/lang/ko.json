@@ -2395,5 +2395,14 @@
   "THE FILE FOR THIS PC": "이 PC용 파일",
   "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "프로그램 자체입니다. 옆에 있는 .json, .zip, .zst-patch 또는 심볼 파일이 아닙니다.",
   "Use a builder you downloaded": "다운로드한 빌더 사용",
-  "Use a builder you downloaded.": "다운로드한 빌더를 사용합니다."
+  "Use a builder you downloaded.": "다운로드한 빌더를 사용합니다.",
+  "Add files you downloaded": "다운로드한 파일 추가",
+  "Checking the files…": "파일 확인 중…",
+  "Choose the ZIP you downloaded": "다운로드한 ZIP 선택",
+  "Download this ZIP on any device, then add it here:": "아무 기기에서나 이 ZIP을 다운로드한 다음 여기에 추가하세요:",
+  "Some files were added, but not all an upscaler needs. Check it's the ZIP linked above.": "일부 파일이 추가되었지만 업스케일러에 필요한 파일이 모두 있지는 않습니다. 위에 링크된 ZIP인지 확인하세요.",
+  "Open download link": "다운로드 링크 열기",
+  "{0} is ready. Play adds it to the game.": "{0} 준비 완료. 플레이하면 게임에 추가됩니다.",
+  "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0}이(가) 이 빌드에서 빠졌습니다: 이 PC에서 파일을 다운로드할 수 없었습니다.",
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "이 버전의 빌더는 ZIP을 알려 주지 않습니다. 빌드 로그에 나와 있습니다. 아무 기기에서나 다운로드한 다음 여기에 추가하세요."
 }

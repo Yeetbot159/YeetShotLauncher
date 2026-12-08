@@ -2446,5 +2446,14 @@
   "THE FILE FOR THIS PC": "HET BESTAND VOOR DEZE PC",
   "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "Het programma zelf: niet de .json-, .zip-, .zst-patch- of symboolbestanden ernaast.",
   "Use a builder you downloaded": "Een gedownloade builder gebruiken",
-  "Use a builder you downloaded.": "Gebruik een gedownloade builder."
+  "Use a builder you downloaded.": "Gebruik een gedownloade builder.",
+  "Add files you downloaded": "Gedownloade bestanden toevoegen",
+  "Checking the files…": "Bestanden worden gecontroleerd…",
+  "Choose the ZIP you downloaded": "Kies de gedownloade ZIP",
+  "Download this ZIP on any device, then add it here:": "Download deze ZIP op een willekeurig apparaat en voeg hem hier toe:",
+  "Some files were added, but not all an upscaler needs. Check it's the ZIP linked above.": "Er zijn enkele bestanden toegevoegd, maar niet alles wat een upscaler nodig heeft. Controleer of het de ZIP hierboven is.",
+  "Open download link": "Downloadlink openen",
+  "{0} is ready. Play adds it to the game.": "{0} is klaar. Spelen voegt het toe aan het spel.",
+  "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} is weggelaten uit deze build: de bestanden konden op deze pc niet worden gedownload.",
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "De builder van deze versie noemt de ZIP niet; het log van de build wel. Download hem op een willekeurig apparaat en voeg hem hier toe."
 }

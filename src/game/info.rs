@@ -100,6 +100,10 @@ pub(super) struct Described {
     pub folder: PathBuf,
     /// `capabilities.builder`: what the builder can do.
     pub capabilities: Vec<String>,
+    /// `build.left_out`: the upscalers the build left out (its files could not be downloaded), and `build.archives`:
+    /// the vendor's ZIP of each at this builder's pins (none from a builder before them).
+    pub left_out: Vec<String>,
+    pub archives: std::collections::BTreeMap<String, String>,
 }
 
 impl Described {
@@ -154,7 +158,35 @@ pub(super) fn describe(
         up_to_date: info["build"]["up_to_date"] == true,
         folder: output,
         capabilities: super::builder_cli::builder_capabilities(&info),
+        left_out: left_out_of(&info["build"]),
+        archives: archives_of(&info["build"]),
     })
+}
+
+/// `build.left_out`'s upscaler names.
+fn left_out_of(build: &serde_json::Value) -> Vec<String> {
+    build["left_out"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// `build.archives`: only a vendor's ZIP on GitHub, as the link opens nothing else.
+fn archives_of(build: &serde_json::Value) -> std::collections::BTreeMap<String, String> {
+    build["archives"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+        .filter(|(_, url)| {
+            url.starts_with("https://github.com/")
+                && url.ends_with(".zip")
+                && !url.contains(char::is_whitespace)
+        })
+        .collect()
 }
 
 /// The build folder the builder reported, spelled under this version's `builds`. A linked home (`/home` ->
@@ -258,8 +290,32 @@ mod tests {
             capabilities: super::super::builder_cli::builder_capabilities(
                 &json!({"capabilities": {"builder": ["play", "info", "streamline"], "game": []}}),
             ),
+            left_out: vec![],
+            archives: Default::default(),
         };
         assert!(found.can("streamline") && !found.can("stream"));
+    }
+
+    #[test]
+    fn a_build_s_left_out_and_only_a_vendor_zip_on_github_are_taken() {
+        let build = json!({
+            "left_out": ["dlss", "xess"],
+            "archives": {
+                "dlss": "https://github.com/NVIDIA/DLSS/archive/abc.zip",
+                "xess": "https://example.com/xess.zip",
+                "fsr4": "https://github.com/a/b/archive/c.exe",
+                "bad": 3
+            }
+        });
+        assert_eq!(left_out_of(&build), ["dlss", "xess"]);
+        let archives = archives_of(&build);
+        assert_eq!(archives.len(), 1);
+        assert_eq!(
+            archives["dlss"],
+            "https://github.com/NVIDIA/DLSS/archive/abc.zip"
+        );
+        // (a builder before them: none)
+        assert!(left_out_of(&json!({})).is_empty() && archives_of(&json!(null)).is_empty());
     }
 
     #[test]

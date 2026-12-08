@@ -79,6 +79,9 @@ pub(super) enum Invoke<'a> {
     PerfReport { folder: &'a Path },
     /// `mod --profile <dir>`; the caller adds the mod command and its words. `cache` is the mod store's cache.
     Mod { cache: &'a Path },
+    /// `runtimes import <zip>`: an upscaler's vendor files the player downloaded, checked against the builder's pins and
+    /// put in the builder cache (`LONGSHOT_CACHE`, the one its builds use).
+    RuntimesImport { from: &'a Path },
 }
 
 impl Invoke<'_> {
@@ -94,6 +97,7 @@ impl Invoke<'_> {
             Self::ExtractRomfs { .. } => "extract-romfs",
             Self::PerfReport { .. } => "perf-report",
             Self::Mod { .. } => "mod",
+            Self::RuntimesImport { .. } => "runtimes",
         }
     }
 }
@@ -188,6 +192,9 @@ fn arguments(cmd: &mut Command, ctx: &Context, kind: &Invoke<'_>) {
             // The mod store may live apart from the build files (crate::mod_store).
             cmd.env("LONGSHOT_CACHE", cache);
             cmd.arg("--profile").arg(&ctx.profile);
+        }
+        Invoke::RuntimesImport { from } => {
+            cmd.arg("import").arg(from);
         }
     }
     cmd.args(["--output", "json"]);
@@ -492,6 +499,19 @@ pub(super) fn info(
     ask(ctx, exe, timeout, cancel)
 }
 
+/// `runtimes import <from>` by the builder `exe`: its answer (`{"files": n, "ready": [...]}`), or the builder's own
+/// words for why it took nothing. Not in the builder's turn, which only `info` asks take: `invoke` may itself ask the
+/// builder its protocol, in that turn.
+pub(super) fn import_runtimes(
+    ctx: &Context,
+    exe: &Path,
+    from: &Path,
+    cancel: &Cancel,
+) -> Result<serde_json::Value> {
+    let cmd = invoke(ctx, exe, Invoke::RuntimesImport { from })?;
+    run(cmd, "info", cancel, &mut |_, _| {})?.require("Adding the files")
+}
+
 /// [`info`] by whoever has the turn.
 fn ask(ctx: &Context, exe: &Path, timeout: Duration, cancel: &Cancel) -> Result<serde_json::Value> {
     let cmd = invoke(ctx, exe, Invoke::Info)?;
@@ -592,6 +612,7 @@ mod tests {
             Invoke::Mod {
                 cache: Path::new("/mods"),
             },
+            Invoke::RuntimesImport { from: out },
         ];
         for kind in all {
             let name = kind.name();
@@ -857,6 +878,49 @@ mod tests {
     fn starts(exe: &Path) -> usize {
         std::fs::read_to_string(format!("{}.starts", exe.display()))
             .map_or(0, |text| text.lines().count())
+    }
+
+    #[test]
+    fn runtimes_import_names_the_zip_as_one_word() {
+        let zip = Path::new("/d/Téléchargements/DLSS 310.zip");
+        assert_eq!(
+            words(Invoke::RuntimesImport { from: zip }, false),
+            [
+                "runtimes",
+                "import",
+                "/d/Téléchargements/DLSS 310.zip",
+                "--output",
+                "json"
+            ]
+        );
+    }
+
+    /// An import from a builder whose protocol isn't known yet: asked once, then imported, never waiting on itself.
+    #[cfg(unix)]
+    #[test]
+    fn an_import_from_a_builder_not_asked_yet_ends() -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir()?;
+        let (ctx, exe) = counting_builder(temp.path(), "0")?;
+        std::fs::write(
+            &exe,
+            "#!/bin/sh\nif [ \"$1\" = runtimes ]; then echo '{\"v\":1,\"type\":\"info\",\"files\":30,\"ready\":[\"dlss\"]}'; exit 0; fi\necho '{\"v\":1,\"type\":\"info\",\"protocol\":2,\"capabilities\":{\"builder\":[],\"game\":[]}}'\n",
+        )?;
+        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755))?;
+        restart(&exe);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (c, e) = (ctx.clone(), exe.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(
+                import_runtimes(&c, &e, Path::new("/d/DLSS.zip"), &Cancel::default())
+                    .map(|v| v["ready"].clone()),
+            );
+        });
+        let answer = rx
+            .recv_timeout(Duration::from_secs(20))
+            .expect("the import waited on its own turn");
+        assert_eq!(answer?, serde_json::json!(["dlss"]));
+        Ok(())
     }
 
     #[cfg(unix)]

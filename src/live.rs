@@ -186,6 +186,7 @@ pub(crate) fn watch(ui: &MainWindow, root: &Path) -> Timer {
                 if steam_changed {
                     steam_dirty.store(true, Ordering::Release);
                 }
+                game::forget_build_folders();
                 game::refresh(&ui, &root);
                 if page == Page::Versions {
                     ui.global::<Game>().invoke_inspect_library();

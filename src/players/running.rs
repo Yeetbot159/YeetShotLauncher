@@ -166,6 +166,7 @@ impl ActiveProcess<'_> {
                         | "from-source"
                         | "steam-shortcut"
                         | "perf-report"
+                        | "runtimes"
                         | "--help"
                         | "-h"
                         | "--version"
@@ -399,6 +400,7 @@ mod tests {
             "from-source",
             "steam-shortcut",
             "perf-report",
+            "runtimes",
         ] {
             check(
                 &ada,
@@ -406,6 +408,12 @@ mod tests {
                 &["longshot-builder", action, "--profile", "Ada"],
             )?;
         }
+        // (`runtimes import` names no profile: the saves are not its)
+        check(
+            &ada,
+            "longshot-builder",
+            &["longshot-builder", "runtimes", "import", "/d/DLSS.zip"],
+        )?;
         for unknown in [&[][..], &["longshot", "--user"], &["longshot", "--user="]] {
             assert!(check(&ada, "longshot", unknown).is_err());
         }

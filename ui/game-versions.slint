@@ -20,7 +20,57 @@ import {
     SidePanel,
     Fact,
     PullCard,
+    WarningLine,
 } from "game-controls.slint";
+
+// A vendor's ZIP an upscaler left out needs: its URL in full (to type on another device), Copy (from a hidden
+// TextInput, the one way Slint reaches the clipboard, as the error card does) and Open download link.
+component DownloadLink inherits VerticalLayout {
+    in property <string> url;
+    private property <bool> copied;
+    spacing: 4px;
+
+    link := TextInput {
+        visible: false;
+        width: 0px;
+        height: 0px;
+        read-only: true;
+        text: root.url;
+    }
+
+    Timer {
+        interval: 1600ms;
+        running: root.copied;
+        triggered => { root.copied = false; }
+    }
+
+    Note {
+        text: root.url;
+        font-size: 13px;
+        wrap: char-wrap;
+        color: Ink.sand;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 4px;
+        GameAction {
+            text: root.copied ? Locale.t("Copied") : Locale.t("Copy");
+            icon: @image-url("icons/copy.svg");
+            quiet: true;
+            clicked => {
+                link.select-all();
+                link.copy();
+                root.copied = true;
+            }
+        }
+        GameAction {
+            text: Locale.t("Open download link") + "  ›";
+            quiet: true;
+            clicked => { Game.open-runtime-download(root.url); }
+        }
+    }
+}
 
 // The channels, as Add version offers them (a new version on one) and as the Build page's Channel field does (`channel`:
 // the Build page's channel changed, the one it is on shown as chosen). Offline opens its dialog first either way.
@@ -397,6 +447,35 @@ export component VersionsPage inherits Rectangle {
                                 enabled: !Game.busy && !Game.playing;
                             }
                         }
+                        // (an upscaler the build left out, its files not downloadable here: the vendor's ZIP to get on any
+                        // device, and Add files you downloaded, which gives it to this version's builder)
+                        if root.inspected >= 0 && root.entry.left-out.length > 0: VerticalLayout {
+                            spacing: 8px;
+                            for module in root.entry.left-out: VerticalLayout {
+                                spacing: 6px;
+                                WarningLine {
+                                    text: Locale.fill(Locale.t("{0} was left out of this build: its files couldn't be downloaded on this PC."), module.name, "");
+                                }
+                                // (the ZIP at the version's builder's own pins; one that names none: no link to guess)
+                                Note {
+                                    text: module.url != ""
+                                        ? Locale.t("Download this ZIP on any device, then add it here:")
+                                        : Locale.t("This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.");
+                                    font-size: 14px;
+                                }
+                                if module.url != "": DownloadLink { url: module.url; }
+                            }
+                            GameAction {
+                                text: Game.runtime-files-busy ? Locale.t("Checking the files…") : Locale.t("Add files you downloaded");
+                                enabled: !Game.runtime-files-busy && !Game.busy && !Game.playing;
+                                clicked => { Game.add-runtime-files(); }
+                            }
+                            if Game.runtime-files-for == root.entry.id && Game.runtime-files-note != "": Note {
+                                text: Game.runtime-files-note;
+                                font-size: 14px;
+                                color: Game.runtime-files-error ? Ink.russet : Ink.sage;
+                            }
+                        }
                         // (a pull request or a main build has no release notes: it is a commit, not a release)
                         if root.inspected >= 0 && root.entry.track != "Pull request" && root.entry.track != "Main": GameAction {
                             text: Locale.t("Release notes") + "  ›";
@@ -418,13 +497,14 @@ export component VersionsPage inherits Rectangle {
                         text: root.has-update ? Locale.t("Update and play") : root.inspected >= 0 ? Locale.t("Play") + " " + root.entry.title : Locale.t("Build Longshot");
                         primary: true;
                         sidebar-action: true;
-                        enabled: !Game.busy && !Game.playing;
+                        // (not while files are added to the cache: the play would build without them)
+                        enabled: !Game.busy && !Game.playing && !Game.runtime-files-busy;
                         clicked => { if root.has-update { Game.update-version-at(root.inspected, true); } else if root.inspected >= 0 { Game.play-version(root.inspected); } else { Game.begin-build(); } }
                     }
 
                     if root.has-update: GameAction {
                         text: Locale.t("Play");
-                        enabled: !Game.busy && !Game.playing;
+                        enabled: !Game.busy && !Game.playing && !Game.runtime-files-busy;
                         clicked => { Game.play-version(root.inspected); }
                     }
 
@@ -466,6 +546,7 @@ export component VersionsPage inherits Rectangle {
             primary: true;
             sidebar-action: true;
             text: Locale.t("Play") + " " + viewer.tag;
+            enabled: !Game.busy && !Game.playing && !Game.runtime-files-busy;
             clicked => { Game.play-version(root.inspected); }
         }
         if viewer.tag != "" && (root.inspected < 0 || viewer.tag != root.entry.tag): GameAction {

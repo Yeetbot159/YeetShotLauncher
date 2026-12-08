@@ -175,7 +175,7 @@ export component VersionEntry inherits ListCard {
                 GameAction {
                     text: Locale.t("Play");
                     visible: !root.header;
-                    enabled: self.visible && !Game.busy && !Game.playing;
+                    enabled: self.visible && !Game.busy && !Game.playing && !Game.runtime-files-busy;
                     clicked => { Game.play-version(root.index); }
                 }
                 MoreButton {

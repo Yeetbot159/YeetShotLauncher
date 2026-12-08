@@ -2395,5 +2395,14 @@
   "THE FILE FOR THIS PC": "この PC 用のファイル",
   "The program itself: not the .json, .zip, .zst-patch or symbols files beside it.": "プログラム本体です。隣にある .json、.zip、.zst-patch、シンボルのファイルではありません。",
   "Use a builder you downloaded": "ダウンロードしたビルダーを使う",
-  "Use a builder you downloaded.": "ダウンロードしたビルダーを使います。"
+  "Use a builder you downloaded.": "ダウンロードしたビルダーを使います。",
+  "Add files you downloaded": "ダウンロードしたファイルを追加",
+  "Checking the files…": "ファイルを確認しています…",
+  "Choose the ZIP you downloaded": "ダウンロードした ZIP を選択",
+  "Download this ZIP on any device, then add it here:": "どのデバイスでもこの ZIP をダウンロードし、ここで追加してください:",
+  "Some files were added, but not all an upscaler needs. Check it's the ZIP linked above.": "一部のファイルを追加しましたが、アップスケーラーに必要なすべてではありません。上のリンクの ZIP か確認してください。",
+  "Open download link": "ダウンロードリンクを開く",
+  "{0} is ready. Play adds it to the game.": "{0} の準備ができました。プレイ時にゲームへ追加されます。",
+  "{0} was left out of this build: its files couldn't be downloaded on this PC.": "{0} はこのビルドから除外されました。この PC ではファイルをダウンロードできませんでした。",
+  "This version's builder doesn't name the ZIP: its build's log does. Download it on any device, then add it here.": "このバージョンのビルダーは ZIP を示しません。ビルドのログに記載されています。どのデバイスでもダウンロードし、ここで追加してください。"
 }

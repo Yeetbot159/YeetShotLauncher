@@ -325,6 +325,7 @@ fn finish(ui: &MainWindow, state: &SharedWork, home_dir: &Path, result: Result<P
             crate::diagnostics::event("Game build completed");
             g.set_first_run(false);
             super::info::invalidate();
+            super::runtime_files::forget();
             g.set_step(crate::GameStep::Ready);
             g.set_status("".into());
             g.set_status_error(false);

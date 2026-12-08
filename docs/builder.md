@@ -26,6 +26,7 @@ Each version folder holds a Longshot builder (`Longshot.exe` or `Longshot.x86_64
 | Extract RomFS | `extract-romfs --game <file> --out <folder>` | Settings' RomFS export |
 | Perf report | `perf-report <game folder> --send` | Sending the previous session's statistics before a play |
 | Mod | `mod --profile <dir> <command> ...` | The Mods tab. `LONGSHOT_CACHE` names the mod store's cache |
+| Runtimes import | `runtimes import <zip>` | Versions' **Add files you downloaded**: an upscaler's vendor files into the builder cache (`LONGSHOT_CACHE`) |
 
 A pull request's or main's version gets its builder by `from-source`: the launcher compiles that commit's own builder
 first ([pull request builds](pull-requests.md#what-happens-step-by-step)), asks its `info` for protocol 2, and calls
@@ -86,6 +87,25 @@ launcher writes (`--accept-licenses` never carries it). Only a builder whose `in
 
 A builder without the capability is told nothing and its profile key is left as it is; the Versions page greys the
 choice out and says so.
+
+## An upscaler left out (Add files you downloaded)
+
+A build whose DLSS, FSR 4 or XeSS files couldn't be downloaded (offline, or a network that doesn't reach GitHub) leaves
+that upscaler out and says so in its record: `longshot_build.json`'s `left_out` (`["dlss"]`), beside `upscalers`. The
+Versions page asks the version it shows (`src/game/runtime_files.rs`), off the window's thread: its builder's `info`
+for the profile, `build.left_out`. It asks again when that game folder's record changes, a build ends, Home or Versions
+is shown again (a code mod may have moved the profile to another folder), or 30 s after a builder that didn't answer. An upscaler the version
+no longer asks for is not offered. It says which upscaler was left out, with the vendor's ZIP to download on any device
+(Copy, or open it): the one the version's builder names in `info`'s `build.archives`, at its own pins (only a
+`https://github.com/…zip` is taken). The launcher never works a ZIP out itself: a builder that names none (from before
+`build.archives`) gets no link, and the text says its build's log names it.
+
+**Add files you downloaded** picks that ZIP and gives it to the version's own builder (the Versions page's own lookup),
+`runtimes import <zip>`, with `LONGSHOT_CACHE` read after the pick under the library's lease (the cache can't move
+meanwhile; navigation and every Play are off while it runs). The builder checks each file against its pin
+and puts it in its cache; its `info` event (`{"files": n, "ready": ["dlss"]}`) or its error is said under the button.
+The next play builds the upscaler in with no network (the builder's own check). A builder that says nothing left out (or an
+older one) shows nothing.
 
 ## Steam tiles
 

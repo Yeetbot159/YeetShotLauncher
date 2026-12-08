@@ -128,8 +128,10 @@ jobs:
           git init -q "$longshot"
           git -C "$longshot" sparse-checkout set --no-cone \
             /builder/crates/build-driver/src/options.rs /builder/crates/build-driver/src/runtimes.rs \
+            /builder/crates/build-driver/src/folder.rs /builder/crates/build-driver/src/dev_runtime.rs \
+            /builder/crates/longshot-builder/src/main.rs /builder/crates/longshot-builder/src/runtimes_cmd.rs \
             /docs/dev/reference/build-events.md /gpu/vk/dlss_nr_model.h /host/nn_applet.c /scripts/fetch.py \
-            /scripts/sl_sdk.py /scripts/devtools/packs.py
+            /scripts/sl_sdk.py
           pin=$(sed -nE '/^[0-9a-f]{40}$/p' tests/longshot.ref)
           [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
           git -C "$longshot" fetch -q --depth 1 --filter=blob:none https://git.magicbean.dev/MagicBeanDev/Longshot.git "$pin"

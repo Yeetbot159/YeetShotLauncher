@@ -21,5 +21,8 @@ export global Updates {
         if releases.length == 0 && !busy { check(); }
     }
     callback check();
+    /// This copy is the installed launcher or a portable one, which Uninstall removes.
+    in property <bool> can-uninstall;
     callback apply();
+    callback uninstall();
 }

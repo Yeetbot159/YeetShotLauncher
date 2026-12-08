@@ -28,7 +28,6 @@
   "Run portable": "便携运行",
   "Install": "安装",
   "Uninstall the Longshot Launcher?": "卸载 Longshot Launcher？",
-  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "这会移除启动器、它的“开始”菜单快捷方式、它创建的 Longshot 快捷方式，以及“应用和功能”中的条目。你的构建（游戏文件夹）和存档会原样保留。",
   "Uninstall": "卸载",
   "The Longshot Launcher is uninstalled": "Longshot Launcher 已卸载",
   "Its data is still in {0}.": "它的数据仍在 {0} 中。",
@@ -1828,7 +1827,6 @@
   "Try a change before it’s merged.": "在合并前尝试更改。",
   "Unavailable": "不可用",
   "Undo": "撤销",
-  "Uninstall will remove these files and folders. Your profiles and save backups will be kept.": "卸载将删除这些文件和文件夹。您的配置文件和存档备份将保留。",
   "Up to date": "已更新至最新版本",
   "Update\nready.": "更新就绪。",
   "Update and play": "更新并游玩",
@@ -2414,5 +2412,12 @@
   "Most liked": "点赞最多",
   "Newest": "最新",
   "Recently updated": "最近更新",
-  "Most popular": "最受欢迎"
+  "Most popular": "最受欢迎",
+  "Close the launcher and remove it from this PC. Your builds and saves stay where they are.": "关闭启动器并将其从此电脑中移除。你的构建和存档会保留在原处。",
+  "Uninstall…": "卸载…",
+  "Finish the current task and close the game before uninstalling.": "请先完成当前任务并关闭游戏，再进行卸载。",
+  "Uninstall will remove these files and folders. Your builds, profiles and save backups will be kept.": "卸载将删除这些文件和文件夹。您的构建、配置文件和存档备份将保留。",
+  "This removes this portable launcher and the shortcuts and Steam tile it made. The Longshot folder beside it, with your builds and saves, stays where it is.": "这会移除这个便携版启动器，以及它创建的快捷方式和 Steam 磁贴。旁边的 Longshot 文件夹（包含你的构建和存档）会原样保留。",
+  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts and Steam tile it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "这会移除启动器、它的“开始”菜单快捷方式、它创建的 Longshot 快捷方式和 Steam 磁贴，以及“应用和功能”中的条目。你的构建（游戏文件夹）和存档会原样保留。",
+  "This removes the launcher, its applications menu entry, and the desktop shortcut and Steam tile it made. Your builds (the game folders) and your saves stay where they are.": "这会移除启动器、它在应用程序菜单中的条目，以及它创建的桌面快捷方式和 Steam 磁贴。你的构建（游戏文件夹）和存档会原样保留。"
 }

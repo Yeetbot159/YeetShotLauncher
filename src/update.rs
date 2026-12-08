@@ -487,10 +487,17 @@ fn desktop_shortcut(program: &Path, wanted: bool, folder_present: bool) -> Resul
 
 #[cfg(not(windows))]
 mod linux;
+mod uninstall;
 
 pub fn startup(args: &[OsString]) -> Result<bool> {
     if args.len() == 1 && args[0] == "--self-check" {
         println!("LongshotLauncher {}", own_tag());
+        return Ok(true);
+    }
+    if args.iter().any(|arg| arg == "--uninstall") {
+        let current = current_file()
+            .context("Uninstall the launcher from its installed program or its AppImage.")?;
+        uninstall::run(&current, args.iter().any(|arg| arg == "--reopen"))?;
         return Ok(true);
     }
     if externally_managed() {
@@ -769,6 +776,32 @@ pub fn bind(ui: &MainWindow, home: PathBuf) {
                 }
             });
         });
+    });
+    ui.global::<Updates>()
+        .set_can_uninstall(current_file().is_some_and(|path| uninstall::kind(&path).is_some()));
+    let weak = ui.as_weak();
+    ui.global::<Updates>().on_uninstall(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let state = ui.global::<Updates>();
+        if state.get_busy()
+            || state.get_blocked()
+            || crate::busy(&ui)
+            || uninstall::shortcut_game_running()
+        {
+            state.set_status(
+                crate::i18n::now("Finish the current task and close the game before uninstalling.")
+                    .into(),
+            );
+            return;
+        }
+        let Some(program) = current_file() else {
+            return;
+        };
+        // The uninstaller takes the launcher's home lock, so it starts once this window has closed.
+        let mut args = vec!["--uninstall".into(), "--reopen".into()];
+        args.extend(crate::renderer::carried_arguments());
+        restart_into(program, args);
+        let _ = slint::quit_event_loop();
     });
     if automatic && !externally_managed() && own_tag() != "dev" && current_file().is_some() {
         ui.global::<Updates>().invoke_check();

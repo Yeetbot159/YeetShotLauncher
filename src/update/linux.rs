@@ -1,4 +1,5 @@
 //! Per-user AppImage installation. Keep legacy installs working in their original location.
+use super::uninstall::Placement;
 use super::{beside, executable, first_launch, installed_order, own_tag};
 use crate::desktop::Menu;
 use anyhow::{Context, Result, ensure};
@@ -103,6 +104,84 @@ impl Places {
 
 pub(super) fn installed_program() -> Result<PathBuf> {
     Ok(Places::new(&crate::home::system_data_folder()?).program)
+}
+
+/// This running AppImage is the installed launcher, at its place or at the place of an earlier installation.
+pub(super) fn is_installed(current: &Path) -> bool {
+    let Ok(data) = crate::home::system_data_folder() else {
+        return false;
+    };
+    let places = Places::new(&data);
+    [&places.program, &places.previous]
+        .into_iter()
+        .any(|place| places.registered(place) && place.canonicalize().is_ok_and(|p| p == current))
+}
+
+/// Other paths that start `current`: an earlier installation's place, when it is the link to it (a tile or entry
+/// made before the move names that path).
+pub(super) fn aliases(current: &Path) -> Vec<PathBuf> {
+    let Ok(data) = crate::home::system_data_folder() else {
+        return Vec::new();
+    };
+    let link = Places::new(&data).previous;
+    let is_link = link
+        .symlink_metadata()
+        .is_ok_and(|meta| meta.file_type().is_symlink());
+    if is_link && link.canonicalize().is_ok_and(|target| target == current) {
+        vec![link]
+    } else {
+        Vec::new()
+    }
+}
+
+/// What the launcher registered for `current`: its applications menu entry and desktop shortcut when they start it,
+/// and for the installed launcher its version receipt and the link an earlier installation's place keeps to it. Each
+/// failure is collected; the rest still goes.
+pub(super) fn unregister(current: &Path, copy: Placement, failed: &mut Vec<anyhow::Error>) {
+    if let Some(menu) = Menu::locate()
+        && menu.belongs_to(current)
+        && let Err(error) = menu.remove_for(current)
+    {
+        failed.push(error);
+    }
+    if let Some(shortcut) = crate::desktop::Shortcut::locate()
+        && shortcut.belongs_to(current)
+        && let Err(error) = shortcut.remove_for(current)
+    {
+        failed.push(error);
+    }
+    if copy != Placement::Installed {
+        return;
+    }
+    if let Err(error) = crate::fsx::remove_file_if_present(&beside(current, ".version")) {
+        failed.push(error.into());
+    }
+    if let Ok(data) = crate::home::system_data_folder() {
+        let places = Places::new(&data);
+        // (only the link this launcher made: a file of its own there is an earlier launcher's, not this one)
+        let link = &places.previous;
+        if link
+            .symlink_metadata()
+            .is_ok_and(|meta| meta.file_type().is_symlink())
+            && link.canonicalize().is_ok_and(|target| target == current)
+            && let Err(error) = fs::remove_file(link)
+        {
+            failed.push(error.into());
+        }
+    }
+}
+
+/// The AppImage itself: it keeps running from its mount. The installed launcher's folder goes too when nothing else
+/// is in it; a portable copy's folder holds its Longshot folder and stays.
+pub(super) fn delete_program(current: &Path, copy: Placement) -> Result<()> {
+    crate::fsx::remove_file_if_present(current)
+        .context("The launcher's AppImage could not be deleted. Delete it by hand.")?;
+    if copy == Placement::Installed
+        && let Some(folder) = current.parent()
+    {
+        let _ = fs::remove_dir(folder);
+    }
+    Ok(())
 }
 
 pub(super) fn forget(program: &Path) -> Result<()> {

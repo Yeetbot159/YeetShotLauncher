@@ -28,7 +28,6 @@
   "Run portable": "Executar como portátil",
   "Install": "Instalar",
   "Uninstall the Longshot Launcher?": "Desinstalar o Longshot Launcher?",
-  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "Isso remove o launcher, o atalho dele no menu Iniciar, os atalhos do Longshot que ele criou e a entrada dele em Aplicativos e recursos. Suas compilações (as pastas do jogo) e seus jogos salvos ficam onde estão.",
   "Uninstall": "Desinstalar",
   "The Longshot Launcher is uninstalled": "O Longshot Launcher foi desinstalado",
   "Its data is still in {0}.": "Os dados dele continuam em {0}.",
@@ -1922,7 +1921,6 @@
   "Try a change before it’s merged.": "Tente uma alteração antes de ser mesclada.",
   "Unavailable": "Indisponível",
   "Undo": "Desfazer",
-  "Uninstall will remove these files and folders. Your profiles and save backups will be kept.": "A desinstalação removerá esses arquivos e pastas. Seus perfis e backups de salvamento serão mantidos.",
   "Up to date": "Atualizado",
   "Update\nready.": "Atualização pronta.",
   "Update and play": "Atualizar e jogar",
@@ -2516,5 +2514,12 @@
   "Most liked": "Mais curtidos",
   "Newest": "Mais recentes",
   "Recently updated": "Atualizados recentemente",
-  "Most popular": "Mais populares"
+  "Most popular": "Mais populares",
+  "Close the launcher and remove it from this PC. Your builds and saves stay where they are.": "Fecha o launcher e o remove deste PC. Suas builds e saves continuam onde estão.",
+  "Uninstall…": "Desinstalar…",
+  "Finish the current task and close the game before uninstalling.": "Conclua a tarefa atual e feche o jogo antes de desinstalar.",
+  "Uninstall will remove these files and folders. Your builds, profiles and save backups will be kept.": "A desinstalação removerá esses arquivos e pastas. Suas compilações, perfis e backups de salvamento serão mantidos.",
+  "This removes this portable launcher and the shortcuts and Steam tile it made. The Longshot folder beside it, with your builds and saves, stays where it is.": "Isso remove este launcher portátil e os atalhos e o bloco da Steam que ele criou. A pasta Longshot ao lado, com suas compilações e jogos salvos, fica onde está.",
+  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts and Steam tile it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "Isso remove o launcher, o atalho dele no menu Iniciar, os atalhos do Longshot e o bloco da Steam que ele criou, e a entrada dele em Aplicativos e recursos. Suas compilações (as pastas do jogo) e seus jogos salvos ficam onde estão.",
+  "This removes the launcher, its applications menu entry, and the desktop shortcut and Steam tile it made. Your builds (the game folders) and your saves stay where they are.": "Isso remove o launcher, a entrada dele no menu de aplicativos, e o atalho na área de trabalho e o bloco da Steam que ele criou. Suas compilações (as pastas do jogo) e seus jogos salvos ficam onde estão."
 }

@@ -559,7 +559,8 @@ fn choose_install(dest: &Path) -> Result<Option<InstallAnswer>> {
 
 fn run(show_error_dialog: &mut bool) -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    *show_error_dialog = args.is_empty();
+    // (the uninstaller is opened from Settings or Apps & features: its errors have no console to go to)
+    *show_error_dialog = args.is_empty() || args.iter().any(|arg| arg == "--uninstall");
     if game::handle_nvidia_cache_argument(&args)? || update::startup(&args)? {
         return Ok(());
     }
@@ -579,6 +580,11 @@ fn run(show_error_dialog: &mut bool) -> Result<()> {
             // Held while this shortcut prepares and plays: a move of this launcher waits for it,
             // and once one has committed, the moved copy plays instead.
             let launch = folders::relocate::launching(&root)?;
+            // (no dialog: it would keep the program open while the uninstaller deletes it)
+            if folders::relocate::uninstalling(&root) {
+                diagnostics::event("Shortcut: the launcher is being uninstalled, not starting");
+                return Ok(());
+            }
             if !explicit && let Some((program, _)) = folders::relocate::moved_to(&root) {
                 return update::start_launcher(&program, args);
             }

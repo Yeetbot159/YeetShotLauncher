@@ -89,6 +89,32 @@ fn launch_lease(folder: &Path, mode: crate::fsx::LockMode) -> Result<Option<home
     }
 }
 
+/// Left in the launcher's folder by an uninstall once the player has confirmed it, while it still holds the launch
+/// lease: a shortcut that waited on the lease then leaves instead of opening the program as it is deleted. Recent
+/// only, so a reinstall's shortcuts start again.
+const UNINSTALLING: &str = ".uninstalling";
+const UNINSTALL_WINDOW: Duration = Duration::from_secs(120);
+
+/// Replaces the directory entry, never writing through a link someone left there.
+pub(crate) fn mark_uninstalling(root: &Path) -> Result<()> {
+    crate::fsx::atomic_write(&root.join(UNINSTALLING), None, false, |_| Ok(()))
+}
+
+/// Whether this launcher is being uninstalled, or just was: a recent mark that is a file of its own.
+pub(crate) fn uninstalling(root: &Path) -> bool {
+    fs::symlink_metadata(root.join(UNINSTALLING)).is_ok_and(|meta| {
+        meta.file_type().is_file()
+            && meta
+                .modified()
+                .is_ok_and(|at| at.elapsed().is_ok_and(|age| age < UNINSTALL_WINDOW))
+    })
+}
+
+/// Held while nothing may start from a game shortcut: none if one is preparing or playing now.
+pub(crate) fn exclusive_launch(root: &Path) -> Result<Option<home::FileLease>> {
+    launch_lease(root, crate::fsx::LockMode::Exclusive)
+}
+
 /// For a game shortcut's start: held while it prepares and plays. It waits while a move of this
 /// launcher commits; once one has, [`moved_to`] names the copy to start instead.
 pub(crate) fn launching(root: &Path) -> Result<Option<home::FileLease>> {
@@ -1655,6 +1681,23 @@ mod tests {
     const NAME: &str =
         "folders::relocate::tests::an_installed_launcher_becomes_portable_and_installed_again";
     const RENAMED: &str = "My renamed game";
+
+    #[test]
+    fn a_confirmed_uninstall_stops_shortcuts_and_never_writes_through_a_link() {
+        let root = tempfile::tempdir().unwrap();
+        assert!(!uninstalling(root.path()));
+        #[cfg(unix)]
+        {
+            let outside = root.path().join("outside");
+            fs::write(&outside, "keep").unwrap();
+            std::os::unix::fs::symlink(&outside, root.path().join(UNINSTALLING)).unwrap();
+            assert!(!uninstalling(root.path()));
+            mark_uninstalling(root.path()).unwrap();
+            assert_eq!(fs::read_to_string(&outside).unwrap(), "keep");
+        }
+        mark_uninstalling(root.path()).unwrap();
+        assert!(uninstalling(root.path()));
+    }
 
     /// A token this account has no record of: the files of a copied folder name such moves. Only
     /// read: the record is looked for in the account's real folder, and is not there.

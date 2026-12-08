@@ -28,7 +28,6 @@
   "Run portable": "Portabel ausführen",
   "Install": "Installieren",
   "Uninstall the Longshot Launcher?": "Longshot Launcher deinstallieren?",
-  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "Das entfernt den Launcher, seine Verknüpfung im Startmenü, die von ihm angelegten Longshot-Verknüpfungen und seinen Eintrag unter „Apps & Features“. Deine Builds (die Spielordner) und deine Spielstände bleiben, wo sie sind.",
   "Uninstall": "Deinstallieren",
   "The Longshot Launcher is uninstalled": "Der Longshot Launcher ist deinstalliert",
   "Its data is still in {0}.": "Seine Daten liegen weiterhin in {0}.",
@@ -1875,7 +1874,6 @@
   "Try a change before it’s merged.": "Versuche eine Änderung, bevor sie gemerged wird.",
   "Unavailable": "Nicht verfügbar",
   "Undo": "Rückgängig",
-  "Uninstall will remove these files and folders. Your profiles and save backups will be kept.": "Deinstallation entfernt diese Dateien und Ordner. Ihre Profile und Speicherbackup werden beibehalten.",
   "Up to date": "Aktuell",
   "Update\nready.": "Update\nbereit.",
   "Update and play": "Update und spielen",
@@ -2465,5 +2463,12 @@
   "Most liked": "Meiste Likes",
   "Newest": "Neueste",
   "Recently updated": "Zuletzt aktualisiert",
-  "Most popular": "Beliebteste"
+  "Most popular": "Beliebteste",
+  "Close the launcher and remove it from this PC. Your builds and saves stay where they are.": "Den Launcher schließen und von diesem PC entfernen. Ihre Builds und Spielstände bleiben, wo sie sind.",
+  "Uninstall…": "Deinstallieren…",
+  "Finish the current task and close the game before uninstalling.": "Schließen Sie die aktuelle Aufgabe ab und beenden Sie das Spiel vor dem Deinstallieren.",
+  "Uninstall will remove these files and folders. Your builds, profiles and save backups will be kept.": "Deinstallation entfernt diese Dateien und Ordner. Ihre Builds, Profile und Speicherbackups werden beibehalten.",
+  "This removes this portable launcher and the shortcuts and Steam tile it made. The Longshot folder beside it, with your builds and saves, stays where it is.": "Das entfernt diesen portablen Launcher und die von ihm angelegten Verknüpfungen und die Steam-Kachel. Der Longshot-Ordner daneben mit deinen Builds und Spielständen bleibt, wo er ist.",
+  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts and Steam tile it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "Das entfernt den Launcher, seine Verknüpfung im Startmenü, die von ihm angelegten Longshot-Verknüpfungen und die Steam-Kachel sowie seinen Eintrag unter „Apps & Features“. Deine Builds (die Spielordner) und deine Spielstände bleiben, wo sie sind.",
+  "This removes the launcher, its applications menu entry, and the desktop shortcut and Steam tile it made. Your builds (the game folders) and your saves stay where they are.": "Das entfernt den Launcher, seinen Eintrag im Anwendungsmenü sowie die von ihm angelegte Desktop-Verknüpfung und Steam-Kachel. Deine Builds (die Spielordner) und deine Spielstände bleiben, wo sie sind."
 }

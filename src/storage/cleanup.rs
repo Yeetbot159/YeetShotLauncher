@@ -24,6 +24,8 @@ enum Kind {
 pub struct Plan {
     root: PathBuf,
     include_profiles: bool,
+    /// The uninstaller's plan: the launcher's builds stay, as its dialog promises
+    keep_versions: bool,
     dlss5: Option<PathBuf>,
     entries: BTreeMap<PathBuf, Kind>,
 }
@@ -40,7 +42,12 @@ impl Plan {
     pub fn execute(self) -> Result<()> {
         players::ensure_idle()?;
         ensure!(
-            self == plan_with(&self.root, self.include_profiles, self.dlss5.as_deref())?,
+            self == plan_with(
+                &self.root,
+                self.include_profiles,
+                self.keep_versions,
+                self.dlss5.as_deref()
+            )?,
             "The folders changed. Review the list again before removing anything."
         );
         // (a build from source holding its folder: nothing is removed until it is done)
@@ -98,11 +105,21 @@ fn remove_dlss5(folder: &Path, kind: dlss5::Kind) -> Result<()> {
 }
 
 pub fn plan(root: &Path, include_profiles: bool) -> Result<Plan> {
-    plan_with(root, include_profiles, dlss5::folder().as_deref())
+    plan_with(root, include_profiles, false, dlss5::folder().as_deref())
+}
+
+/// The uninstaller's "also remove launcher data": the caches and settings, never profiles, save backups or builds.
+pub fn plan_for_uninstall(root: &Path) -> Result<Plan> {
+    plan_with(root, false, true, dlss5::folder().as_deref())
 }
 
 /// The plan, with the DLSS 5 files' folder (none: none on this system)
-fn plan_with(root: &Path, include_profiles: bool, dlss5: Option<&Path>) -> Result<Plan> {
+fn plan_with(
+    root: &Path,
+    include_profiles: bool,
+    keep_versions: bool,
+    dlss5: Option<&Path>,
+) -> Result<Plan> {
     let anchor = root.canonicalize()?;
     ensure!(
         anchor.parent().is_some(),
@@ -148,7 +165,7 @@ fn plan_with(root: &Path, include_profiles: bool, dlss5: Option<&Path>) -> Resul
             add(&work, Path::new(name), Kind::Cache)?;
         }
     }
-    for version in &protected.versions {
+    for version in protected.versions.iter().filter(|_| !keep_versions) {
         if let (Some(library), Some(name)) = (version.parent(), version.file_name()) {
             add(library, Path::new(name), Kind::Version)?;
         }
@@ -184,6 +201,7 @@ fn plan_with(root: &Path, include_profiles: bool, dlss5: Option<&Path>) -> Resul
     Ok(Plan {
         root: root.into(),
         include_profiles,
+        keep_versions,
         dlss5: dlss5.map(Path::to_owned),
         entries,
     })
@@ -350,7 +368,7 @@ mod tests {
         fs::create_dir_all(by_hand.parent().unwrap())?;
         fs::write(&by_hand, &bytes)?;
 
-        let reviewed = plan_with(&root, false, Some(&ngx))?;
+        let reviewed = plan_with(&root, false, false, Some(&ngx))?;
         assert_eq!(reviewed.dlss5.as_deref(), Some(ngx.as_path()));
         assert_eq!(
             reviewed.entries.get(&placed.path),
@@ -359,7 +377,7 @@ mod tests {
         assert!(!reviewed.entries.contains_key(&by_hand));
         assert!(reviewed.review().contains("nvngx_dlssnr.dll"));
         assert!(
-            !plan_with(&root, false, None)?
+            !plan_with(&root, false, false, None)?
                 .entries
                 .contains_key(&placed.path)
         );
@@ -393,6 +411,31 @@ mod tests {
         let entries = plan(home, false)?.entries;
         assert!(!entries.contains_key(&store));
         assert!(entries.contains_key(&version));
+        Ok(())
+    }
+
+    #[test]
+    fn the_uninstallers_cleanup_keeps_builds_profiles_and_save_backups() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let home = tmp.path();
+        crate::players::initialize(home)?;
+        let version = home.join("versions/test-release");
+        fs::create_dir_all(&version)?;
+        let builder = if cfg!(windows) {
+            "Longshot.exe"
+        } else {
+            "Longshot.x86_64"
+        };
+        fs::write(version.join(builder), b"synthetic builder")?;
+        fs::create_dir_all(home.join("logs"))?;
+        assert!(plan(home, false)?.entries.contains_key(&version));
+        let uninstall = plan_for_uninstall(home)?;
+        assert!(!uninstall.entries.contains_key(&version));
+        assert!(!uninstall.entries.contains_key(&home.join("profiles")));
+        assert!(uninstall.entries.contains_key(&home.join("logs")));
+        uninstall.execute()?;
+        assert!(version.join(builder).is_file());
+        assert!(!home.join("logs").exists());
         Ok(())
     }
 }

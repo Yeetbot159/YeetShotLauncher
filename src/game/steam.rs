@@ -272,6 +272,34 @@ fn launcher_tile_present_with(home: &Path, discover: &dyn Fn() -> Option<PathBuf
     }
 }
 
+/// The launcher's own tile, removed by the uninstaller when it starts `program`: another copy's tile stays, and no
+/// Steam (or an unreadable library) leaves nothing to do.
+pub(crate) fn remove_launcher_tile(programs: &[std::path::PathBuf]) -> Result<()> {
+    let _guard = LIBRARY_WRITE.lock().unwrap_or_else(|err| err.into_inner());
+    let Some(path) = library::library() else {
+        return Ok(());
+    };
+    let Some(shortcuts) = library::Shortcuts::open(&path) else {
+        return Ok(());
+    };
+    // (the tile names the program as Settings saw it, which a symlink or a moved AppImage can spell differently)
+    let mut ours = programs
+        .iter()
+        .map(|program| library::argument(program))
+        .collect::<Result<Vec<_>>>()?;
+    ours.extend(
+        super::process::launcher_executable()
+            .ok()
+            .and_then(|exe| library::argument(&exe).ok()),
+    );
+    if let Some((tile_exe, id)) = shortcuts.claimed(LAUNCHER_TILE)
+        && ours.contains(&tile_exe)
+    {
+        library::remove_tile(&path, LAUNCHER_TILE, id)?;
+    }
+    Ok(())
+}
+
 /// The launcher's own tile added (with its artwork) or removed: what to tell the player.
 pub(crate) fn set_launcher_tile(home: &Path, enabled: bool) -> Result<String> {
     // The player asked for this: remember it before anything is read.

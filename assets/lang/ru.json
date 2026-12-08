@@ -28,7 +28,6 @@
   "Run portable": "Запустить в портативном режиме",
   "Install": "Установить",
   "Uninstall the Longshot Launcher?": "Удалить Longshot Launcher?",
-  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "Будут удалены лаунчер, его ярлык в меню «Пуск», созданные им ярлыки Longshot и его запись в «Приложения и возможности». Ваши сборки (папки игры) и сохранения останутся на месте.",
   "Uninstall": "Удалить",
   "The Longshot Launcher is uninstalled": "Longshot Launcher удалён",
   "Its data is still in {0}.": "Его данные по-прежнему в {0}.",
@@ -1969,7 +1968,6 @@
   "Try a change before it’s merged.": "Попробуйте изменение до его слияния.",
   "Unavailable": "Недоступно",
   "Undo": "Отменить",
-  "Uninstall will remove these files and folders. Your profiles and save backups will be kept.": "Удаление удалит эти файлы и папки. Ваши профили и резервные копии сохранений будут сохранены.",
   "Up to date": "Актуальная версия",
   "Update\nready.": "Обновление готово.",
   "Update and play": "Обновить и играть",
@@ -2567,5 +2565,12 @@
   "Most liked": "Больше всего лайков",
   "Newest": "Новые",
   "Recently updated": "Недавно обновлённые",
-  "Most popular": "Популярные"
+  "Most popular": "Популярные",
+  "Close the launcher and remove it from this PC. Your builds and saves stay where they are.": "Закрыть лаунчер и удалить его с этого ПК. Ваши сборки и сохранения останутся на месте.",
+  "Uninstall…": "Удалить…",
+  "Finish the current task and close the game before uninstalling.": "Завершите текущую задачу и закройте игру перед удалением.",
+  "Uninstall will remove these files and folders. Your builds, profiles and save backups will be kept.": "Удаление удалит эти файлы и папки. Ваши сборки, профили и резервные копии сохранений будут сохранены.",
+  "This removes this portable launcher and the shortcuts and Steam tile it made. The Longshot folder beside it, with your builds and saves, stays where it is.": "Будут удалены этот портативный лаунчер и созданные им ярлыки и плитка Steam. Папка Longshot рядом с ним, с вашими сборками и сохранениями, останется на месте.",
+  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts and Steam tile it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "Будут удалены лаунчер, его ярлык в меню «Пуск», созданные им ярлыки Longshot и плитка Steam, а также его запись в «Приложения и возможности». Ваши сборки (папки игры) и сохранения останутся на месте.",
+  "This removes the launcher, its applications menu entry, and the desktop shortcut and Steam tile it made. Your builds (the game folders) and your saves stay where they are.": "Будут удалены лаунчер, его пункт в меню приложений, а также созданные им ярлык на рабочем столе и плитка Steam. Ваши сборки (папки игры) и сохранения останутся на месте."
 }

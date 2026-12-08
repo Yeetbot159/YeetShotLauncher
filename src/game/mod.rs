@@ -17,7 +17,8 @@ mod process;
 mod recovery;
 pub(crate) use recovery::reconnect as reconnect_library;
 pub(crate) use steam::{
-    initialise_steam_access, launcher_tile_present, migrate_shortcuts, set_launcher_tile,
+    initialise_steam_access, launcher_tile_present, migrate_shortcuts, remove_launcher_tile,
+    set_launcher_tile,
 };
 pub(crate) mod registry;
 mod releases;

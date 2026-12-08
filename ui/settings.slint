@@ -504,6 +504,15 @@ export component SettingsPage inherits HorizontalLayout {
                                 Hint {
                                     text: Updates.status;
                                 }
+                                if Updates.can-uninstall: OptionRow {
+                                    label: Locale.t("Uninstall");
+                                    description: Locale.t("Close the launcher and remove it from this PC. Your builds and saves stay where they are.");
+                                    Action {
+                                        label: Locale.t("Uninstall…");
+                                        enabled: !Updates.busy && !Updates.blocked;
+                                        clicked => { Updates.uninstall(); }
+                                    }
+                                }
                                 Kicker {
                                     text: Locale.t("SHARING WITH THE TEAM");
                                 }

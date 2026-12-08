@@ -1,18 +1,15 @@
 //! Per-user setup and removal. Only the installed launcher owns its uninstall entry.
+use super::own_tag;
 use super::shortcuts;
-use super::{beside, own_tag};
-use crate::SetupWindow;
-use anyhow::{Context, Result, ensure};
-use slint::ComponentHandle;
+use super::uninstall::Placement;
+use anyhow::{Context, Result};
 use std::{
-    cell::Cell,
     env,
     ffi::OsString,
     fs, io,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
-    rc::Rc,
 };
 use tempfile::NamedTempFile;
 use windows::{Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID, core::HSTRING};
@@ -71,7 +68,6 @@ impl Places {
                 &*self.exe.parent().unwrap().to_string_lossy(),
             ),
             ("UninstallString", &command),
-            ("QuietUninstallString", &command),
             (
                 "URLInfoAbout",
                 "https://git.magicbean.dev/MagicBeanDev/LongshotLauncher",
@@ -86,16 +82,6 @@ impl Places {
             &((fs::metadata(&self.exe)?.len() / 1024).min(u32::MAX as u64) as u32),
         )?;
         Ok(())
-    }
-
-    fn powershell(&self, script: &str) -> Result<Command> {
-        let system =
-            PathBuf::from(env::var_os("SystemRoot").context("Missing Windows system folder.")?);
-        let mut cmd = Command::new(system.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
-        cmd.creation_flags(NO_WINDOW)
-            .args(["-NoProfile", "-NonInteractive", "-Command", script])
-            .env("LONGSHOT_SETUP_EXE", &self.exe);
-        Ok(cmd)
     }
 
     fn installed_order(&self) -> Option<std::cmp::Ordering> {
@@ -126,56 +112,6 @@ impl Places {
         self.register(true)
     }
 
-    fn uninstall(&self, running: &Path) -> Result<()> {
-        ensure!(
-            same_file(running, &self.exe),
-            "Uninstall Longshot Launcher from Apps & features or from its installed executable."
-        );
-        let choice = dialogue(Prompt::Uninstall)?;
-        if !matches!(choice, Choice::Confirm | Choice::ReviewData) {
-            return Ok(());
-        }
-        let home = crate::home::system_data_folder()?.join("LongshotLauncher");
-        let _lock =
-            crate::home::acquire(&home)?.context("Close the launcher before uninstalling it.")?;
-        if choice == Choice::ReviewData {
-            let plan = crate::storage::cleanup::plan(&home, false)?;
-            let paths = plan.review();
-            if !paths.is_empty() {
-                if dialogue(Prompt::Review(&paths))? != Choice::Confirm {
-                    return Ok(());
-                }
-                plan.execute()?;
-            }
-        }
-        shortcuts::refresh_game(&self.exe, false)?;
-        self.unregister()?;
-        for suffix in [
-            ".old",
-            ".new",
-            ".new.part",
-            ".new.zip.part",
-            ".rolledback",
-            ".update-lock",
-        ] {
-            crate::fsx::remove_file_if_present(&beside(&self.exe, suffix))?;
-        }
-        self.powershell(
-            r#"
-Wait-Process -Id $env:LONGSHOT_SETUP_PID -ErrorAction SilentlyContinue
-for ($i = 0; $i -lt 20 -and (Test-Path -LiteralPath $env:LONGSHOT_SETUP_EXE); $i++) {
-    Remove-Item -LiteralPath $env:LONGSHOT_SETUP_EXE -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 250
-}
-$dir = [IO.Path]::GetDirectoryName($env:LONGSHOT_SETUP_EXE)
-if (-not (Get-ChildItem -LiteralPath $dir -Force)) { [IO.Directory]::Delete($dir) }
-"#,
-        )?
-        .env("LONGSHOT_SETUP_PID", std::process::id().to_string())
-        .spawn()?;
-        Ok(())
-    }
-
     /// The Start menu shortcut and the Apps & features entry of this installation.
     fn unregister(&self) -> Result<()> {
         if self.link.is_file() && shortcuts::owns(&self.link, &self.exe).unwrap_or(false) {
@@ -191,8 +127,69 @@ if (-not (Get-ChildItem -LiteralPath $dir -Force)) { [IO.Directory]::Delete($dir
     }
 }
 
+fn powershell(exe: &Path, script: &str) -> Result<Command> {
+    let system =
+        PathBuf::from(env::var_os("SystemRoot").context("Missing Windows system folder.")?);
+    let mut cmd = Command::new(system.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
+    cmd.creation_flags(NO_WINDOW)
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .env("LONGSHOT_SETUP_EXE", exe);
+    Ok(cmd)
+}
+
+/// What the launcher registered for `current`: the game's shortcuts that start it, and for the installed launcher its
+/// Start menu shortcut and Apps & features entry. Each failure is collected; the rest still goes.
+pub(super) fn unregister(current: &Path, copy: Placement, failed: &mut Vec<anyhow::Error>) {
+    if let Err(error) = shortcuts::refresh_game(current, false) {
+        failed.push(error.context("A Longshot shortcut is still there."));
+    }
+    if copy == Placement::Installed
+        && let Err(error) = Places::resolve().and_then(|places| places.unregister())
+    {
+        failed.push(
+            error.context("The Start menu shortcut or the Apps & features entry is still there."),
+        );
+    }
+}
+
+/// The running program, deleted once this process has exited; the installed launcher's folder too when nothing else
+/// is in it. A portable copy's folder holds its Longshot folder and stays.
+pub(super) fn delete_program(current: &Path, copy: Placement) -> Result<()> {
+    powershell(
+        current,
+        r#"
+Wait-Process -Id $env:LONGSHOT_SETUP_PID -ErrorAction SilentlyContinue
+for ($i = 0; $i -lt 20 -and (Test-Path -LiteralPath $env:LONGSHOT_SETUP_EXE); $i++) {
+    Remove-Item -LiteralPath $env:LONGSHOT_SETUP_EXE -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 250
+}
+if ($env:LONGSHOT_SETUP_FOLDER -eq "1") {
+    $dir = [IO.Path]::GetDirectoryName($env:LONGSHOT_SETUP_EXE)
+    if (-not (Get-ChildItem -LiteralPath $dir -Force)) { [IO.Directory]::Delete($dir) }
+}
+"#,
+    )?
+    .env("LONGSHOT_SETUP_PID", std::process::id().to_string())
+    .env(
+        "LONGSHOT_SETUP_FOLDER",
+        if copy == Placement::Installed {
+            "1"
+        } else {
+            "0"
+        },
+    )
+    .spawn()
+    .context("The launcher's program could not be deleted. Delete it by hand.")?;
+    Ok(())
+}
+
 pub(super) fn installed_program() -> Result<PathBuf> {
     Ok(Places::resolve()?.exe)
+}
+
+/// This running copy is the installed launcher, the one copy that can uninstall itself.
+pub(super) fn is_installed(current: &Path) -> bool {
+    Places::resolve().is_ok_and(|places| same_file(current, &places.exe))
 }
 
 /// The installed program moved: its game shortcuts were already taken over by the new copy.
@@ -215,86 +212,12 @@ pub(super) fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Choice {
-    Close,
-    Confirm,
-    ReviewData,
-}
-
-enum Prompt<'a> {
-    Uninstall,
-    Review(&'a str),
-}
-
-fn dialogue(prompt: Prompt<'_>) -> Result<Choice> {
-    use slint::winit_030::{EventResult, WinitWindowAccessor};
-
-    let window = SetupWindow::new()?;
-    crate::fonts::register_inter_fallback();
-    let weak = window.as_weak();
-    let mut cursor = None;
-    window.window().on_winit_window_event(move |_, event| {
-        if let Some(visible) = crate::window_events::focus_visibility(event, &mut cursor)
-            && let Some(ui) = weak.upgrade()
-        {
-            ui.global::<crate::Ink>().set_focus_visible(visible);
-        }
-        EventResult::Propagate
-    });
-    window.set_removing(true);
-    if let Prompt::Review(paths) = prompt {
-        window.set_removal_list(paths.into());
-    }
-    let settings = crate::home::resolve()
-        .and_then(|root| crate::home::settings(&root))
-        .unwrap_or_default();
-    let lang = crate::i18n::bind(&window.global::<crate::Locale>(), &settings);
-    let description = match prompt {
-        Prompt::Review(_) => crate::i18n::lookup(
-            lang,
-            "Uninstall will remove these files and folders. Your profiles and save backups will be kept.",
-        ),
-        Prompt::Uninstall => crate::i18n::lookup(
-            lang,
-            "This removes the launcher, its Start menu shortcut, the Longshot shortcuts it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.",
-        ),
-    };
-    window.set_description(description.into());
-    let choice = Rc::new(Cell::new(Choice::Close));
-    let answer = |answer| {
-        let choice = choice.clone();
-        let weak = window.as_weak();
-        move || {
-            choice.set(answer);
-            if let Some(window) = weak.upgrade() {
-                let _ = window.hide();
-            }
-        }
-    };
-    window.on_confirmed(answer(Choice::Confirm));
-    window.on_secondary(answer(Choice::Close));
-    window.run()?;
-    if matches!(prompt, Prompt::Uninstall)
-        && choice.get() == Choice::Confirm
-        && window.get_cleanup()
-    {
-        Ok(Choice::ReviewData)
-    } else {
-        Ok(choice.get())
-    }
-}
-
 pub(super) fn startup(current: &Path, args: &[OsString]) -> Result<bool> {
     // The game's Start menu tile has the same executable but its own AppUserModelID.
     unsafe {
         let _ = SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(shortcuts::LAUNCHER_ID));
     }
     let places = Places::resolve()?;
-    if args.iter().any(|s| s == "--uninstall") {
-        places.uninstall(current)?;
-        return Ok(true);
-    }
     let install = args.iter().any(|s| s == "--install");
     if same_file(current, &places.exe) {
         places.register(install)?;
@@ -311,25 +234,4 @@ pub(super) fn startup(current: &Path, args: &[OsString]) -> Result<bool> {
         places.installed_order(),
         || places.install(current),
     )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn downloaded_copy_cannot_uninstall_the_installed_launcher() -> Result<()> {
-        let temp = tempfile::tempdir()?;
-        let places = Places {
-            exe: temp.path().join("installed.exe"),
-            link: temp.path().join("Longshot Launcher.lnk"),
-        };
-        let downloaded = temp.path().join("downloaded.exe");
-        fs::write(&places.exe, b"installed launcher")?;
-        fs::write(&downloaded, b"downloaded launcher")?;
-        let error = places.uninstall(&downloaded).unwrap_err();
-        assert!(error.to_string().contains("installed executable"));
-        assert_eq!(fs::read(&places.exe)?, b"installed launcher");
-        Ok(())
-    }
 }

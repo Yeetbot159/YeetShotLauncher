@@ -28,7 +28,6 @@
   "Run portable": "Draagbaar uitvoeren",
   "Install": "Installeren",
   "Uninstall the Longshot Launcher?": "Longshot Launcher verwijderen?",
-  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "Dit verwijdert de launcher, zijn snelkoppeling in het menu Start, de Longshot-snelkoppelingen die hij maakte en zijn vermelding in Apps en onderdelen. Je builds (de spelmappen) en je saves blijven waar ze zijn.",
   "Uninstall": "Verwijderen",
   "The Longshot Launcher is uninstalled": "De Longshot Launcher is verwijderd",
   "Its data is still in {0}.": "De gegevens staan nog in {0}.",
@@ -1875,7 +1874,6 @@
   "Try a change before it’s merged.": "Probeer een wijziging voordat deze wordt samengevoegd.",
   "Unavailable": "Niet beschikbaar",
   "Undo": "Ongedaan maken",
-  "Uninstall will remove these files and folders. Your profiles and save backups will be kept.": "Deze bestanden en mappen worden verwijderd. Uw profielen en save-backups blijven behouden.",
   "Up to date": "Up-to-date",
   "Update\nready.": "Update klaar.",
   "Update and play": "Update en spelen",
@@ -2465,5 +2463,12 @@
   "Most liked": "Meest geliket",
   "Newest": "Nieuwste",
   "Recently updated": "Onlangs bijgewerkt",
-  "Most popular": "Populairst"
+  "Most popular": "Populairst",
+  "Close the launcher and remove it from this PC. Your builds and saves stay where they are.": "Sluit de launcher en verwijdert hem van deze pc. Je builds en saves blijven waar ze zijn.",
+  "Uninstall…": "Verwijderen…",
+  "Finish the current task and close the game before uninstalling.": "Rond de huidige taak af en sluit het spel voordat je de launcher verwijdert.",
+  "Uninstall will remove these files and folders. Your builds, profiles and save backups will be kept.": "Deze bestanden en mappen worden verwijderd. Uw builds, profielen en save-backups blijven behouden.",
+  "This removes this portable launcher and the shortcuts and Steam tile it made. The Longshot folder beside it, with your builds and saves, stays where it is.": "Dit verwijdert deze draagbare launcher en de snelkoppelingen en Steam-tegel die hij maakte. De Longshot-map ernaast, met je builds en saves, blijft waar hij is.",
+  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts and Steam tile it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "Dit verwijdert de launcher, zijn snelkoppeling in het menu Start, de Longshot-snelkoppelingen en Steam-tegel die hij maakte en zijn vermelding in Apps en onderdelen. Je builds (de spelmappen) en je saves blijven waar ze zijn.",
+  "This removes the launcher, its applications menu entry, and the desktop shortcut and Steam tile it made. Your builds (the game folders) and your saves stay where they are.": "Dit verwijdert de launcher, zijn vermelding in het toepassingenmenu, en de bureaubladsnelkoppeling en Steam-tegel die hij maakte. Je builds (de spelmappen) en je saves blijven waar ze zijn."
 }

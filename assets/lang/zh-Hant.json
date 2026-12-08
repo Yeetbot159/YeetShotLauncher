@@ -28,7 +28,6 @@
   "Run portable": "可攜式執行",
   "Install": "安裝",
   "Uninstall the Longshot Launcher?": "要解除安裝 Longshot Launcher 嗎？",
-  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "這會移除啟動器、它的「開始」功能表捷徑、它建立的 Longshot 捷徑，以及「應用程式與功能」中的項目。你的建置（遊戲資料夾）和存檔會原樣保留。",
   "Uninstall": "解除安裝",
   "The Longshot Launcher is uninstalled": "Longshot Launcher 已解除安裝",
   "Its data is still in {0}.": "它的資料仍在 {0} 中。",
@@ -1828,7 +1827,6 @@
   "Try a change before it’s merged.": "在合併前嘗試變更。",
   "Unavailable": "不可用",
   "Undo": "復原",
-  "Uninstall will remove these files and folders. Your profiles and save backups will be kept.": "解除安裝將移除這些檔案和資料夾。您的設定檔和存檔備份將予以保留。",
   "Up to date": "已更新至最新版本",
   "Update\nready.": "更新準備就緒。",
   "Update and play": "更新並開始遊玩",
@@ -2414,5 +2412,12 @@
   "Most liked": "按讚最多",
   "Newest": "最新",
   "Recently updated": "最近更新",
-  "Most popular": "最受歡迎"
+  "Most popular": "最受歡迎",
+  "Close the launcher and remove it from this PC. Your builds and saves stay where they are.": "關閉啟動器並將其從此電腦中移除。你的建置與存檔會保留在原處。",
+  "Uninstall…": "解除安裝…",
+  "Finish the current task and close the game before uninstalling.": "請先完成目前的工作並關閉遊戲，再解除安裝。",
+  "Uninstall will remove these files and folders. Your builds, profiles and save backups will be kept.": "解除安裝將移除這些檔案和資料夾。您的建置、設定檔和存檔備份將予以保留。",
+  "This removes this portable launcher and the shortcuts and Steam tile it made. The Longshot folder beside it, with your builds and saves, stays where it is.": "這會移除這個可攜版啟動器，以及它建立的捷徑和 Steam 磚。旁邊的 Longshot 資料夾（包含你的建置和存檔）會原樣保留。",
+  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts and Steam tile it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "這會移除啟動器、它的「開始」功能表捷徑、它建立的 Longshot 捷徑和 Steam 磚，以及「應用程式與功能」中的項目。你的建置（遊戲資料夾）和存檔會原樣保留。",
+  "This removes the launcher, its applications menu entry, and the desktop shortcut and Steam tile it made. Your builds (the game folders) and your saves stay where they are.": "這會移除啟動器、它在應用程式選單中的項目，以及它建立的桌面捷徑和 Steam 磚。你的建置（遊戲資料夾）和存檔會原樣保留。"
 }

@@ -28,7 +28,6 @@
   "Run portable": "포터블로 실행",
   "Install": "설치",
   "Uninstall the Longshot Launcher?": "Longshot Launcher를 제거할까요?",
-  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "런처, 런처의 시작 메뉴 바로 가기, 런처가 만든 Longshot 바로 가기, 앱 및 기능 항목을 제거합니다. 빌드(게임 폴더)와 세이브는 그대로 남습니다.",
   "Uninstall": "제거",
   "The Longshot Launcher is uninstalled": "Longshot Launcher를 제거했습니다",
   "Its data is still in {0}.": "데이터는 아직 {0}에 있습니다.",
@@ -1828,7 +1827,6 @@
   "Try a change before it’s merged.": "병합되기 전에 변경 사항을 시도해 보세요.",
   "Unavailable": "사용 불가",
   "Undo": "취소",
-  "Uninstall will remove these files and folders. Your profiles and save backups will be kept.": "제거하면 이 파일과 폴더가 삭제됩니다. 프로필과 세이브 백업은 유지됩니다.",
   "Up to date": "최신 버전",
   "Update\nready.": "업데이트 준비 완료.",
   "Update and play": "업데이트 및 재생",
@@ -2414,5 +2412,12 @@
   "Most liked": "좋아요 많은 순",
   "Newest": "최신순",
   "Recently updated": "최근 업데이트",
-  "Most popular": "인기순"
+  "Most popular": "인기순",
+  "Close the launcher and remove it from this PC. Your builds and saves stay where they are.": "런처를 닫고 이 PC에서 제거합니다. 빌드와 세이브는 그대로 남습니다.",
+  "Uninstall…": "제거…",
+  "Finish the current task and close the game before uninstalling.": "제거하기 전에 현재 작업을 마치고 게임을 닫으세요.",
+  "Uninstall will remove these files and folders. Your builds, profiles and save backups will be kept.": "제거하면 이 파일과 폴더가 삭제됩니다. 빌드, 프로필, 세이브 백업은 유지됩니다.",
+  "This removes this portable launcher and the shortcuts and Steam tile it made. The Longshot folder beside it, with your builds and saves, stays where it is.": "이 포터블 런처와 런처가 만든 바로 가기 및 Steam 타일을 제거합니다. 옆에 있는 Longshot 폴더(빌드와 세이브)는 그대로 남습니다.",
+  "This removes the launcher, its Start menu shortcut, the Longshot shortcuts and Steam tile it made, and its entry in Apps & features. Your builds (the game folders) and your saves stay where they are.": "런처, 런처의 시작 메뉴 바로 가기, 런처가 만든 Longshot 바로 가기와 Steam 타일, 앱 및 기능 항목을 제거합니다. 빌드(게임 폴더)와 세이브는 그대로 남습니다.",
+  "This removes the launcher, its applications menu entry, and the desktop shortcut and Steam tile it made. Your builds (the game folders) and your saves stay where they are.": "런처, 애플리케이션 메뉴 항목, 런처가 만든 바탕 화면 바로 가기와 Steam 타일을 제거합니다. 빌드(게임 폴더)와 세이브는 그대로 남습니다."
 }

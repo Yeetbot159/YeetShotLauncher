@@ -26,6 +26,16 @@ fn software() -> bool {
         || std::env::var_os(RETRY).is_some()
 }
 
+/// Arguments that keep the renderer this launcher was asked for in a launcher it starts: the option, when given (the
+/// retry's variable is inherited).
+pub(crate) fn carried_arguments() -> Vec<std::ffi::OsString> {
+    if asked_by_option() {
+        vec![OPTION.into()]
+    } else {
+        Vec::new()
+    }
+}
+
 /// Before the first window is made: `--software-renderer` and the retry choose the CPU renderer for Slint here;
 /// `SLINT_BACKEND` is Slint's own and is left to it.
 pub fn choose() {

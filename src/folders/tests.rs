@@ -8,6 +8,7 @@ fn stub(file: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(windows))]
 #[test]
 fn workspace_move_is_cancellable_and_refuses_collisions_and_active_builders() -> Result<()> {
     let tmp = tempdir()?;

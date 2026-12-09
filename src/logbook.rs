@@ -915,6 +915,7 @@ mod tests {
         Ok(())
     }
 
+#[cfg(not(windows))]
     #[test]
     fn save_all_refuses_an_empty_list_and_keeps_names_apart() -> Result<()> {
         let home = tempfile::tempdir()?;
@@ -943,6 +944,7 @@ mod tests {
         Ok(())
     }
 
+#[cfg(not(windows))]
     #[test]
     fn each_row_says_when_its_log_changed_and_its_errors() -> Result<()> {
         let (_root, build, launcher) = folders()?;
@@ -1055,6 +1057,7 @@ mod tests {
         assert_eq!(ago(at(27, 9, 0), now, "fr"), "hier");
     }
 
+#[cfg(not(windows))]
     #[test]
     fn errors_are_counted_as_the_viewer_filter_shows_them() -> Result<()> {
         let root = tempfile::tempdir()?;

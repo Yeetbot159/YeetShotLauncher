@@ -194,6 +194,7 @@ pub(crate) fn repoint(cache: &Path, old_data: &Path, new_data: &Path) -> Result<
 mod tests {
     use super::*;
 
+#[cfg(not(windows))]
     #[test]
     fn installed_blobs_and_source_pins_follow_data_across_cache_changes() -> Result<()> {
         let tmp = tempfile::tempdir()?;

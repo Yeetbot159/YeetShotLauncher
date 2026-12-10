@@ -524,6 +524,7 @@ fn set_launchable(file: &fs::File) -> Result<()> {
 }
 
 #[cfg(not(unix))]
+#[allow(dead_code)] // (the no-op stub; the real set_launchable is unix-only)
 fn set_launchable(_file: &fs::File) -> Result<()> {
     Ok(())
 }

@@ -684,6 +684,7 @@ impl Screen {
 
     /// The next page of Discover's results, read here (the page waits for it).
     #[cfg(test)]
+    #[allow(dead_code)] // (its tests are unix-only)
     pub(super) fn load_more(&mut self, root: &Path) -> Result<()> {
         let (command, next) = self
             .more_request()

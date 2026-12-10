@@ -466,6 +466,7 @@ fn note_info(exe: &Path, info: &serde_json::Value) {
 
 /// Take the file `exe` for a builder of this protocol without asking it, for a test of what a command carries.
 #[cfg(test)]
+#[allow(dead_code)] // (its tests are unix-only)
 pub(super) fn assume_speaks(exe: &Path) {
     note_info(exe, &serde_json::json!({ "protocol": PROTOCOL }));
 }

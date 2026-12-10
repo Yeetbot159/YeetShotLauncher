@@ -233,7 +233,9 @@ pub(super) fn relocate_state(root: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[allow(unused_imports)] // (used by the unix-only portable test)
     use super::*;
+    #[allow(unused_imports)]
     use crate::players;
 
     #[cfg(not(windows))]

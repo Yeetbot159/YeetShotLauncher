@@ -605,6 +605,7 @@ pub(crate) fn describe_fake_version(folder: &std::path::Path, tag: &str) -> anyh
 
 /// Take the existing file `exe` for a builder of the launcher's protocol (see `builder_cli::assume_speaks`).
 #[cfg(test)]
+#[allow(dead_code)] // (its tests are unix-only)
 pub(crate) fn assume_current_builder(exe: &Path) {
     builder_cli::assume_speaks(exe);
 }

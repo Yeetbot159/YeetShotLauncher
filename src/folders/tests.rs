@@ -1,4 +1,5 @@
 use super::*;
+#[allow(unused_imports)] // (used by a unix-only test)
 use std::sync::atomic::Ordering;
 use tempfile::tempdir;
 

@@ -24,6 +24,8 @@ pub(super) fn builder_name() -> &'static str {
         "longshot-builder"
     }
 }
+/// The C++ runtime the builder opens on Windows, when the release ships it beside the program.
+const BOOTSTRAP_DLLS: [&str; 2] = ["libc++.dll", "libunwind.dll"];
 pub(super) const RELEASE_RECORD: &str = "longshot_release.json";
 /// Longshot's pages on the forge: a pull request's, a commit's.
 const LONGSHOT_PAGE: &str = "https://github.com/Yeetbot159/Yeetshot";
@@ -484,6 +486,31 @@ fn bootstrap(
     let record = json!({"v":1,"version":tag,"platform":PLATFORM,"channel":channel,"full":full,"stamps":{},"program":executable()});
     home::write_json(&folder.join(RELEASE_RECORD), &record)?;
     temp.persist(folder.join(executable()))?;
+    // (the C++ runtime the builder opens, beside it: the shaderc build names it, and a player's PC has no copy of it)
+    for name in BOOTSTRAP_DLLS {
+        let Some(asset) = r.assets.get(name) else {
+            continue;
+        };
+        let Some(sha) = asset.sha256.as_deref() else {
+            continue;
+        };
+        let file = update::Asset {
+            url: asset.url.clone(),
+            size: asset.size,
+            sha256: Some(sha.to_ascii_lowercase()),
+        };
+        let mut temp = tempfile::NamedTempFile::new_in(folder)?;
+        let mut writer = CancelWriter {
+            file: temp.as_file_mut(),
+            cancel,
+        };
+        update::download(&file, &mut writer, |_| {})?;
+        cancel.check()?;
+        temp.as_file().sync_all()?;
+        let dest = folder.join(name);
+        let _ = fs::remove_file(&dest);
+        temp.persist(&dest)?;
+    }
     Ok(())
 }
 

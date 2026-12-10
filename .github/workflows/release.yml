@@ -86,6 +86,33 @@ jobs:
           path: dist
       - name: List the compiled programs
         run: find dist -type f -maxdepth 2 -exec ls -l {} \;
+      - name: Stage the programs and the checksums
+        shell: bash
+        run: |
+          mkdir -p release
+          find dist -type f -maxdepth 2 -exec cp {} release/ \;
+          cd release
+          rm -f SHA256SUMS SHA256SUMS.sig
+          # (one sha256  name line per program; the per-artifact .sha256 files are left as they came)
+          for f in *; do
+            case "$f" in *.sha256) continue ;; esac
+            sha256sum "$f" >> SHA256SUMS
+          done
+          cat SHA256SUMS
+      # (the launcher authorizes a file only through these: SHA256SUMS, one sha256  name line per file, and
+      # SHA256SUMS.sig, the base64 DER P-256 signature over SHA256SUMS's exact bytes, made with the sealed key)
+      - name: Sign SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          cd release
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/sums.sig.der" SHA256SUMS
+          base64 -w0 "$RUNNER_TEMP/sums.sig.der" > SHA256SUMS.sig
+          openssl ec -in "$RUNNER_TEMP/key.pem" -pubout -out "$RUNNER_TEMP/pub.pem" 2>/dev/null
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/pub.pem" -signature "$RUNNER_TEMP/sums.sig.der" SHA256SUMS
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
       - name: Attach them to the release
         uses: softprops/action-gh-release@v2
         with:
@@ -106,9 +133,9 @@ jobs:
             **Compiled in this release:** Windows x64 and Linux x64, each built with the Rust
             toolchain `rust-toolchain.toml` pins, and the test suite run before publishing.
 
-            **Not signed by the upstream release key** — this is a fork's build, so the upstream
-            launcher's updater cannot verify or install it.
-          files: dist/*/*
+            **Signed with YeetShot's own release key**, so this fork's launcher can verify and
+            install it. Upstream's launcher (the team's key) cannot.
+          files: release/*
           fail_on_unmatched_files: true
           draft: false
           prerelease: false

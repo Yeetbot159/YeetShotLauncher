@@ -487,6 +487,12 @@ fn bootstrap(
     home::write_json(&folder.join(RELEASE_RECORD), &record)?;
     temp.persist(folder.join(executable()))?;
     // (the C++ runtime the builder opens, beside it: the shaderc build names it, and a player's PC has no copy of it)
+    download_runtime(&r, folder, cancel)?;
+    Ok(())
+}
+
+/// The C++ runtime the builder opens, from `r`'s assets, into `folder` (a no-op when `r` ships none: a Linux release).
+fn download_runtime(r: &update::Release, folder: &Path, cancel: &Cancel) -> Result<()> {
     for name in BOOTSTRAP_DLLS {
         let Some(asset) = r.assets.get(name) else {
             continue;
@@ -512,6 +518,16 @@ fn bootstrap(
         temp.persist(&dest)?;
     }
     Ok(())
+}
+
+/// The runtime beside a builder cached before the release shipped it: fetch only whose are missing.
+#[cfg(not(test))]
+fn ensure_runtime(tag: &str, folder: &Path, cancel: &Cancel) -> Result<()> {
+    if BOOTSTRAP_DLLS.iter().all(|n| folder.join(n).is_file()) {
+        return Ok(());
+    }
+    let r = update::signed_release("Yeetshot", tag)?;
+    download_runtime(&r, folder, cancel)
 }
 
 /// Re-verify a prefetched executable using the release record kept with it. Otherwise
@@ -618,6 +634,9 @@ pub(super) fn release(
         .into_iter()
         .find(|v| v.tag == tag && v.folder.join(RELEASE_RECORD).is_file())
     {
+        // (a builder cached before the release shipped its C++ runtime: take the runtime it lacks now)
+        #[cfg(not(test))]
+        ensure_runtime(tag, &v.folder, cancel)?;
         return Ok(v.folder.join(executable()));
     }
     release_into(ctx, tag, download_folder(ctx, tag)?, cancel, notify)
@@ -648,6 +667,9 @@ fn release_into_with(
     );
     let exe = dest.join(executable());
     if exe.is_file() {
+        // (a builder cached before the release shipped its C++ runtime: take the runtime it lacks now)
+        #[cfg(not(test))]
+        ensure_runtime(tag, &dest, cancel)?;
         return Ok(exe);
     }
     fs::create_dir_all(&dest)?;
@@ -669,6 +691,8 @@ fn release_into_with(
         }
     };
     if exe.is_file() {
+        #[cfg(not(test))]
+        ensure_runtime(tag, &dest, cancel)?;
         return Ok(exe);
     }
     let mut bases = installed(&ctx.home)?

@@ -9,3 +9,6 @@ __pycache__/
 .mb-main/
 .worktrees/
 /target/
+
+vendor/build-tools/target/
+vendor/build-tools/Cargo.lock

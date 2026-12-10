@@ -32,8 +32,9 @@ fn news_posts(json: &[u8]) -> anyhow::Result<Vec<NewsPost>> {
         .posts
         .into_iter()
         .filter(|p| {
-            p.url.starts_with("https://raw.githubusercontent.com/Yeetbot159/Yeetshot/")
-        && !p.title.trim().is_empty()
+            p.url
+                .starts_with("https://raw.githubusercontent.com/Yeetbot159/Yeetshot/")
+                && !p.title.trim().is_empty()
         })
         .take(NEWS_SHOWN)
         .map(|p| NewsPost {

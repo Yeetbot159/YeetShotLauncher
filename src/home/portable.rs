@@ -236,7 +236,7 @@ mod tests {
     use super::*;
     use crate::players;
 
-#[cfg(not(windows))]
+    #[cfg(not(windows))]
     #[test]
     fn portable_locations_follow_the_download_and_survive_moving_it() -> Result<()> {
         if let Some(phase) = variable("LONGSHOT_TEST_PORTABLE_PHASE") {

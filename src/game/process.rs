@@ -771,7 +771,7 @@ impl<W: io::Write> io::Write for CancelWriter<'_, W> {
 mod tests {
     use super::*;
     #[cfg(windows)]
-#[cfg(not(windows))]
+    #[cfg(not(windows))]
     #[test]
     fn an_existing_shortcut_can_use_the_verbatim_profile_path() -> Result<()> {
         let temp = tempfile::tempdir()?;

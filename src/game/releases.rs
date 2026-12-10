@@ -366,9 +366,7 @@ pub(super) fn resolve(track: &str, number: &str) -> Result<Target> {
             Ok(Target::Source(source))
         }
         "Main" => {
-            let main = json_url(
-                "https://api.github.com/repos/Yeetbot159/Yeetshot/branches/main",
-            )?;
+            let main = json_url("https://api.github.com/repos/Yeetbot159/Yeetshot/branches/main")?;
             let commit = sha(&main["commit"]["sha"])?;
             Ok(Target::Source(Source {
                 tag: format!("main-{}", &commit[..8]),

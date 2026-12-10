@@ -159,17 +159,17 @@ fn api(repo: &str) -> Result<String> {
         matches!(repo, "Yeetshot" | "YeetShotLauncher"),
         "Unknown release repository."
     );
-    Ok(format!(
-        "{ORIGIN}/repos/{ORIGIN_OWNER}/{repo}/releases"
-    ))
+    Ok(format!("{ORIGIN}/repos/{ORIGIN_OWNER}/{repo}/releases"))
 }
 
 pub fn list_releases(repo: &str) -> Result<Vec<ListedRelease>> {
     let base = api(repo)?;
     let mut releases = Vec::new();
     for page in 1..=20 {
-        let list: Vec<ListedRelease> =
-            serde_json::from_slice(&bytes(&format!("{base}?per_page=50&page={page}"), 16 << 20)?)?;
+        let list: Vec<ListedRelease> = serde_json::from_slice(&bytes(
+            &format!("{base}?per_page=50&page={page}"),
+            16 << 20,
+        )?)?;
         let last = list.len() < 50;
         releases.extend(list.into_iter().filter(|r| !r.draft));
         if last {
@@ -194,7 +194,9 @@ pub fn channel_order(tag: &str, channel: &str, min_major: u64) -> Option<(u64, u
             // into the third number so the build orders them without string comparison.)
             let rest = tag.strip_prefix('v').or_else(|| tag.strip_prefix("pc-v"))?;
             let (core, build) = match rest.split_once('-') {
-                Some((c, build)) if !build.is_empty() && build.bytes().all(|b| b.is_ascii_digit()) => {
+                Some((c, build))
+                    if !build.is_empty() && build.bytes().all(|b| b.is_ascii_digit()) =>
+                {
                     (c, build.parse::<u64>().ok())
                 }
                 Some(_) => return None,
@@ -445,12 +447,16 @@ mod tests {
             assert_eq!(channel_order(invalid, "stable", 3), None);
         }
         // (the game's `pc-vX.Y.Z[-N]`: the build number orders them; the console's `xbox-v*` is not the PC's)
-        assert!(channel_order("pc-v4.0.0-29", "stable", 3) > channel_order("pc-v4.0.0-28", "stable", 3));
+        assert!(
+            channel_order("pc-v4.0.0-29", "stable", 3) > channel_order("pc-v4.0.0-28", "stable", 3)
+        );
         assert_eq!(channel_order("pc-v4.0.0-29", "stable", 3), Some((4, 0, 29)));
         assert_eq!(channel_order("pc-v4.0.0-28", "stable", 3), Some((4, 0, 28)));
         assert_eq!(channel_order("xbox-v0.2.31", "stable", 3), None);
-        assert!(channel_order("nightly-7-abcd1234-dirty", "nightly", 1)
-            > channel_order("nightly-7-abcd1234", "nightly", 1));
+        assert!(
+            channel_order("nightly-7-abcd1234-dirty", "nightly", 1)
+                > channel_order("nightly-7-abcd1234", "nightly", 1)
+        );
         assert_eq!(channel_order("nightly-7-ABCD1234", "nightly", 1), None);
     }
 }

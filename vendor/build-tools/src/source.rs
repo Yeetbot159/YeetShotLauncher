@@ -11,9 +11,8 @@ use crate::paths::{long, member_ok};
 use std::io::BufReader;
 use std::path::Path;
 
-/// Longshot's repository on the forge, as its API names it (`<it>/archive/<commit>.tar.gz` is the archive; the web
-/// page's own `/archive/` is not served for a commit).
-pub const REPOSITORY: &str = "https://git.magicbean.dev/api/v1/repos/MagicBeanDev/Longshot";
+/// YeetShot's repository on GitHub (`<it>/archive/<commit>.tar.gz` is the archive, served for a commit).
+pub const REPOSITORY: &str = "https://github.com/Yeetbot159/Yeetshot";
 /// The largest archive taken (Longshot's is about 25 MB).
 pub const MAX_ARCHIVE: u64 = 128 << 20;
 /// The most an archive may unpack to (a gzip bomb stops here; Longshot's tree is about 150 MB).

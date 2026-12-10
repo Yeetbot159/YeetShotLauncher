@@ -280,8 +280,8 @@ pub(super) fn pr_number(raw: &str) -> Result<u64> {
 }
 
 pub(super) fn pull(rows: &Value, number: u64) -> Result<Source> {
-    let row = rows["pulls"]
-        .as_array()
+    let row = rows
+        .as_array() // (GitHub's /pulls returns a plain array, not the forge's `{pulls: [...]}`)
         .context("Beanstalk did not return its list of pull requests.")?
         .iter()
         .find(|r| r["number"] == number)
@@ -299,12 +299,12 @@ pub(super) fn pull_row(row: &Value, number: u64) -> Result<Source> {
         (1..=999_999_999).contains(&number),
         "Invalid pull request number."
     );
-    let head = sha(&row["head"])?;
+    let head = sha(&row["head"]["sha"])?;
     let labels = row["labels"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter_map(Value::as_str)
+        .filter_map(|l| l["name"].as_str())
         .collect::<Vec<_>>();
     let linux = labels.iter().any(|l| {
         l.eq_ignore_ascii_case("platform/linux") || l.eq_ignore_ascii_case("platform/steam-deck")
@@ -322,7 +322,7 @@ pub(super) fn pull_row(row: &Value, number: u64) -> Result<Source> {
     );
     let approved = row["approved"] == true || row["author_bigbean"] == true;
     let title = row["title"].as_str().unwrap_or_default();
-    let who = row["author"].as_str().unwrap_or("unknown");
+    let who = row["user"]["login"].as_str().unwrap_or("unknown");
     let note = PullNote {
         title: format!("#{number} {title}"),
         by: format!("{who} · {}", &head[..8]),
@@ -369,7 +369,7 @@ pub(super) fn resolve(track: &str, number: &str) -> Result<Target> {
             let main = json_url(
                 "https://api.github.com/repos/Yeetbot159/Yeetshot/branches/main",
             )?;
-            let commit = sha(&main["commit"]["id"])?;
+            let commit = sha(&main["commit"]["sha"])?;
             Ok(Target::Source(Source {
                 tag: format!("main-{}", &commit[..8]),
                 warning: format!(
@@ -1228,9 +1228,10 @@ mod tests {
     #[test]
     fn a_number_beanstalk_does_not_list_says_why_it_is_not_open() {
         let head = "0b701b22".repeat(5);
-        let rows = json!({"pulls": [
-            {"number": 2728, "title": "Fix the thing", "head": head, "approved": true, "labels": []},
-        ]});
+        // (GitHub's /pulls: a plain array, head.sha, user.login)
+        let rows = json!([
+            {"number": 2728, "title": "Fix the thing", "head": {"sha": head}, "approved": true, "labels": [], "user": {"login": "alice"}},
+        ]);
         let open = pull(&rows, 2728).unwrap();
         assert_eq!(open.tag, "pr-2728-0b701b22");
         assert_eq!(open.label, "#2728 · Fix the thing");

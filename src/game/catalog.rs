@@ -1,5 +1,5 @@
 //! Release discovery is read-only. The builder installer verifies the player's chosen release separately.
-use super::releases::{self, PLATFORM};
+use super::releases;
 use crate::update;
 use anyhow::Result;
 use serde_json::Value;
@@ -22,10 +22,9 @@ impl Catalog {
                 .filter(|r| !r.draft && (channel == "nightly" || !r.prerelease))
                 .filter_map(|r| {
                     let key = update::channel_order(&r.tag_name, channel, 3)?;
-                    let manifest = format!("longshot-builder-{}-{PLATFORM}.json", r.tag_name);
                     r.assets
                         .iter()
-                        .any(|a| a.name == manifest)
+                        .any(|a| a.name == releases::builder_name())
                         .then(|| (key, r.tag_name.clone()))
                 })
                 .collect::<Vec<_>>();

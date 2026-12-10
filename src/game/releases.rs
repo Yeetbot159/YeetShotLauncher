@@ -16,6 +16,14 @@ pub(super) const PLATFORM: &str = if cfg!(windows) {
 } else {
     "linux-x64"
 };
+/// The release's builder binary, by name (the fork ships it directly, with no signed JSON manifest).
+pub(super) fn builder_name() -> &'static str {
+    if cfg!(windows) {
+        "longshot-builder.exe"
+    } else {
+        "longshot-builder"
+    }
+}
 pub(super) const RELEASE_RECORD: &str = "longshot_release.json";
 /// Longshot's pages on the forge: a pull request's, a commit's.
 const LONGSHOT_PAGE: &str = "https://github.com/Yeetbot159/Yeetshot";
@@ -220,10 +228,9 @@ pub(super) fn latest(track: &str) -> Result<String> {
     list.into_iter()
         .filter_map(|r| {
             let key = update::channel_order(&r.tag_name, track, 3)?;
-            let manifest = format!("longshot-builder-{}-{PLATFORM}.json", r.tag_name);
             (!r.draft
                 && (track == "nightly" || !r.prerelease)
-                && r.assets.iter().any(|a| a.name == manifest))
+                && r.assets.iter().any(|a| a.name == builder_name()))
             .then_some((key, r.tag_name))
         })
         .max()
@@ -379,7 +386,9 @@ pub(super) fn resolve(track: &str, number: &str) -> Result<Target> {
     }
 }
 
+/// (the upstream's signed JSON manifest: kept for its tests; the fork ships the builder directly)
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 struct Manifest {
     v: u32,
     version: String,
@@ -390,12 +399,14 @@ struct Manifest {
     stamps: std::collections::BTreeMap<String, String>,
 }
 #[derive(Debug, Serialize, Deserialize)]
+#[allow(dead_code)]
 struct BuilderFile {
     name: String,
     size: u64,
     sha256: String,
 }
 
+#[allow(dead_code)]
 impl Manifest {
     fn parse(bytes: &[u8], tag: &str) -> Result<Self> {
         let manifest: Self = serde_json::from_slice(bytes).context("Invalid builder manifest.")?;
@@ -433,26 +444,18 @@ fn bootstrap(
     notify: &mut dyn FnMut(&str, Option<f32>),
 ) -> Result<()> {
     notify("Checking the builder’s signed release…", None);
-    let r = update::signed_release("Longshot", tag)?;
-    let name = format!("longshot-builder-{tag}-{PLATFORM}.json");
-    let manifest = r
+    let r = update::signed_release("Yeetshot", tag)?;
+    let builder = r
         .assets
-        .get(&name)
+        .get(builder_name())
         .context("This release does not provide a compatible builder.")?;
-    let body = update::verified_bytes(manifest, 1 << 20)?;
-    let manifest = Manifest::parse(&body, tag)?;
-    let BuilderFile { name, size, sha256 } = &manifest.full;
-    let size = *size;
-    let listed = r
-        .assets
-        .get(name)
-        .context("The signed builder is missing from this release.")?;
-    ensure!(
-        listed.size == size,
-        "The builder's size differs from its signed manifest."
-    );
+    let sha256 = builder
+        .sha256
+        .as_deref()
+        .context("The builder has no signed checksum.")?;
+    let size = builder.size;
     let file = update::Asset {
-        url: listed.url.clone(),
+        url: builder.url.clone(),
         size,
         sha256: Some(sha256.to_ascii_lowercase()),
     };
@@ -474,7 +477,13 @@ fn bootstrap(
     #[cfg(windows)]
     super::windowed::mark_private_copy(temp.as_file_mut())?;
     temp.as_file().sync_all()?;
-    let record = json!({"v":1,"version":tag,"platform":PLATFORM,"channel":manifest.channel,"full":manifest.full,"stamps":manifest.stamps,"program":executable()});
+    let channel = if super::channel::Channel::from_prefix(tag) == super::channel::Channel::Nightly {
+        "nightly"
+    } else {
+        "stable"
+    };
+    let full = json!({"name": builder_name(), "size": size, "sha256": sha256});
+    let record = json!({"v":1,"version":tag,"platform":PLATFORM,"channel":channel,"full":full,"stamps":{},"program":executable()});
     home::write_json(&folder.join(RELEASE_RECORD), &record)?;
     temp.persist(folder.join(executable()))?;
     Ok(())

@@ -169,7 +169,7 @@ pub fn list_releases(repo: &str) -> Result<Vec<ListedRelease>> {
     let mut releases = Vec::new();
     for page in 1..=20 {
         let list: Vec<ListedRelease> =
-            serde_json::from_slice(&bytes(&format!("{base}?limit=50&page={page}"), 16 << 20)?)?;
+            serde_json::from_slice(&bytes(&format!("{base}?per_page=50&page={page}"), 16 << 20)?)?;
         let last = list.len() < 50;
         releases.extend(list.into_iter().filter(|r| !r.draft));
         if last {
@@ -188,13 +188,32 @@ pub fn channel_order(tag: &str, channel: &str, min_major: u64) -> Option<(u64, u
     }
     match channel {
         "stable" => {
-            let mut parts = tag.strip_prefix('v')?.split('.');
+            // (the launcher's own `vX.Y.Z` and the game's `pc-vX.Y.Z[-N]`: a trailing `-N` is a build number,
+            // so `pc-v4.0.0-29` is above `pc-v4.0.0-28`. `xbox-v*` is the console's and matches neither; a
+            // release candidate such as `v3.0.0-rc.1` is not a stable either. The patch and the build are packed
+            // into the third number so the build orders them without string comparison.)
+            let rest = tag.strip_prefix('v').or_else(|| tag.strip_prefix("pc-v"))?;
+            let (core, build) = match rest.split_once('-') {
+                Some((c, build)) if !build.is_empty() && build.bytes().all(|b| b.is_ascii_digit()) => {
+                    (c, build.parse::<u64>().ok())
+                }
+                Some(_) => return None,
+                None => (rest, None),
+            };
+            let mut parts = core.split('.');
             let key = (
                 number(parts.next()?)?,
                 number(parts.next()?)?,
                 number(parts.next()?)?,
             );
-            (key.0 >= min_major && parts.next().is_none()).then_some(key)
+            if parts.next().is_some() {
+                return None;
+            }
+            let packed = key
+                .2
+                .saturating_mul(1_000_000)
+                .saturating_add(build.unwrap_or(0));
+            (key.0 >= min_major).then_some((key.0, key.1, packed))
         }
         "nightly" => {
             let clean = tag.strip_suffix("-dirty").unwrap_or(tag);
@@ -383,6 +402,7 @@ fn copy_checked(
     Ok(())
 }
 
+#[allow(dead_code)] // (the fork ships the builder directly, with no signed JSON manifest to fetch)
 pub fn verified_bytes(asset: &Asset, max: u64) -> Result<Vec<u8>> {
     ensure!(
         asset.size <= max,
@@ -424,10 +444,13 @@ mod tests {
         for invalid in ["v+3.0.1", "v2.0.0", "v3.0.0-rc.1", "v3.0.0.0"] {
             assert_eq!(channel_order(invalid, "stable", 3), None);
         }
-        assert!(
-            channel_order("nightly-7-abcd1234-dirty", "nightly", 1)
-                > channel_order("nightly-7-abcd1234", "nightly", 1)
-        );
+        // (the game's `pc-vX.Y.Z[-N]`: the build number orders them; the console's `xbox-v*` is not the PC's)
+        assert!(channel_order("pc-v4.0.0-29", "stable", 3) > channel_order("pc-v4.0.0-28", "stable", 3));
+        assert_eq!(channel_order("pc-v4.0.0-29", "stable", 3), Some((4, 0, 29)));
+        assert_eq!(channel_order("pc-v4.0.0-28", "stable", 3), Some((4, 0, 28)));
+        assert_eq!(channel_order("xbox-v0.2.31", "stable", 3), None);
+        assert!(channel_order("nightly-7-abcd1234-dirty", "nightly", 1)
+            > channel_order("nightly-7-abcd1234", "nightly", 1));
         assert_eq!(channel_order("nightly-7-ABCD1234", "nightly", 1), None);
     }
 }

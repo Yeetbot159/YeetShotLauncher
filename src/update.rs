@@ -10,7 +10,7 @@ mod windows;
 use crate::{MainWindow, Updates};
 use anyhow::{Context, Result, bail, ensure};
 pub use releases::{
-    Asset, channel_order, download, list_releases, open, signed_release, verified_bytes,
+    Asset, channel_order, download, list_releases, open, signed_release,
 };
 use slint::ComponentHandle;
 use std::{

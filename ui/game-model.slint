@@ -220,6 +220,9 @@ export global Game {
     // The build screen's tick, shown while the cache is under 4 GB: Build raises it to 16 GB first.
     in-out property <bool> nvidia-cache-on-build: false;
     in-out property <bool> shaders: true;
+    // The Renderer switch: the game's Direct3D 12 back end (longshot_d3d12.dll) instead of Vulkan (longshot_vk.dll).
+    in-out property <bool> d3d12: true;
+    callback save-renderer-choice();
     in-out property <[BuildStageRow]> stage-rows;
     in-out property <string> eta;
     in-out property <string> log-filter;

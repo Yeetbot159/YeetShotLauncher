@@ -439,6 +439,12 @@ component Options inherits VerticalLayout {
             checked <=> Game.shaders;
         }
 
+        CheckBox {
+            text: Locale.t("Use Direct3D 12 instead of Vulkan");
+            checked <=> Game.d3d12;
+            toggled => { Game.save-renderer-choice(); }
+        }
+
         if Game.requirements-detail != "": Note {
             text: Game.requirements-detail;
             font-size: 13px;

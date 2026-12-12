@@ -260,6 +260,7 @@ pub(super) fn open(
             .into(),
     );
     g.set_shaders(true);
+    g.set_d3d12(ctx.settings["d3d12"].as_bool().unwrap_or(true));
     if g.get_nvidia_cache_save_warning().is_empty() {
         g.set_nvidia_cache_on_build(nvidia_cache_ticked(&ctx.settings));
     }
@@ -952,6 +953,18 @@ pub(super) fn save_nvidia_cache_choice(home: &Path, ticked: bool) -> String {
             crate::i18n::now(
                 "Your NVIDIA shader cache choice could not be saved for later builds."
             )
+        ),
+    }
+}
+
+/// The launcher's Renderer switch: `"d3d12"` in launcher-settings.json (true Direct3D 12, false Vulkan). Its save, when
+/// the player changes the tick.
+pub(super) fn save_renderer_choice(home: &Path, d3d12: bool) -> String {
+    match home::patch_settings(home, &json!({ "d3d12": d3d12 })) {
+        Ok(()) => String::new(),
+        Err(error) => format!(
+            "{} {error:#}",
+            crate::i18n::now("Your renderer choice could not be saved.")
         ),
     }
 }

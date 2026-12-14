@@ -125,8 +125,8 @@ jobs:
             ExeFS** — you supply your own dump.
 
             **What it does**
-            - **Direct3D 12 by default** on a play (`RX_D3D12=1`), on a game folder that carries
-              `longshot_d3d12.dll`; without it the game keeps its own choice.
+            - **Renderer switch:** Direct3D 12 (`RX_D3D12=1`, the default) or Vulkan (`RX_D3D12=0`),
+              passed explicitly on every play and saved with the launcher's settings.
             - Builds the game with the builder it drives, and plays the result.
             - Branded **YeetShot**, released by **Yeetbot159**.
 

@@ -278,6 +278,12 @@ fn bind_builder(game: &Game<'_>, session: &Rc<Bindings>) {
         game.set_status(warning.into());
         Ok(())
     }));
+    game.on_save_optimised_memory_choice(session.action(|ui, home, _| {
+        let game = ui.global::<Game>();
+        let warning = wizard::save_optimised_memory_choice(home, game.get_optimised_memory());
+        game.set_status(warning.into());
+        Ok(())
+    }));
     game.on_review_mods(session.action(super::mod_review::review));
     game.on_approve_mod_trust(session.action(super::mod_review::approve));
     game.on_cancel_mod_trust(session.action(super::mod_review::cancel));

@@ -4,5 +4,8 @@
   "Minimize": "Minimise",
   "NVIDIA DLSS is NVIDIA's, not YeetShot's. With it on, the build downloads NVIDIA's DLSS SDK (release {0}) from {1}, under NVIDIA's own license, the NVIDIA RTX SDKs license:": "NVIDIA DLSS is NVIDIA's, not YeetShot's. With it on, the build downloads NVIDIA's DLSS SDK (release {0}) from {1}, under NVIDIA's own licence, the NVIDIA RTX SDKs license:",
   "AMD FSR 4 is AMD's, not YeetShot's. With it on, the build downloads AMD's FSR runtime for Vulkan ({0}: {1}, signed by AMD) from {2}, each file checked against its SHA-256, under AMD's FSR SDK license:": "AMD FSR 4 is AMD's, not YeetShot's. With it on, the build downloads AMD's FSR runtime for Vulkan ({0}: {1}, signed by AMD) from {2}, each file checked against its SHA-256, under AMD's FSR SDK licence:",
-  "Not installed": "Not installed"
+  "Not installed": "Not installed",
+  "Optimised memory: 4 GB working set, less VRAM": "Optimised memory: 4 GB working set, less VRAM",
+  "Caps the game's working set at 4 GB, textures at 128 MB and mirrors at 32 MB to use less VRAM.": "Caps the game's working set at 4 GB, textures at 128 MB and mirrors at 32 MB to use less VRAM.",
+  "Your optimised memory choice could not be saved.": "Your optimised memory choice could not be saved."
 }

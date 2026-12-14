@@ -135,6 +135,16 @@ pub(super) fn invoke_for(
                 "0"
             },
         );
+        // The Optimised memory tick: a 4 GB working set, 128 MB textures and 32 MB mirrors, and the
+        // game trims its working set after 60 presents. Only a play gets these: a build is not the game.
+        if ctx.settings["optimisedMemory"].as_bool().unwrap_or(false) {
+            cmd.env("HOS_WS_CAP_MB", "4096")
+                .env("RX_D3D12_LEAN_MEMORY", "1")
+                .env("RX_D3D12_TEXTURE_BUDGET_MB", "128")
+                .env("RX_D3D12_MIRROR_MB", "32")
+                .env("RX_D3D12_WS_TRIM_MB", "4000")
+                .env("RX_D3D12_WS_TRIM_PRESENTS", "60");
+        }
     }
     cmd.arg(kind.name());
     arguments(&mut cmd, ctx, &kind);
@@ -595,6 +605,76 @@ mod tests {
                 .get_envs()
                 .find(|(k, _)| *k == OsStr::new("RX_D3D12"));
             assert_eq!(value.and_then(|(_, v)| v), Some(OsStr::new(expected)));
+        }
+    }
+
+    #[test]
+    fn play_passes_optimised_memory() {
+        let exe = std::env::current_exe().unwrap();
+        assume_speaks(&exe);
+        let memory = [
+            ("HOS_WS_CAP_MB", "4096"),
+            ("RX_D3D12_LEAN_MEMORY", "1"),
+            ("RX_D3D12_TEXTURE_BUDGET_MB", "128"),
+            ("RX_D3D12_MIRROR_MB", "32"),
+            ("RX_D3D12_WS_TRIM_MB", "4000"),
+            ("RX_D3D12_WS_TRIM_PRESENTS", "60"),
+        ];
+        let context = |settings| Context {
+            home: PathBuf::from("/home"),
+            cache: PathBuf::from("/cache"),
+            profile: PathBuf::from("/profiles/p1"),
+            settings,
+        };
+        for (settings, ticked) in [
+            (serde_json::json!({"optimisedMemory": true}), true),
+            (serde_json::json!({"optimisedMemory": false}), false),
+            (serde_json::json!({}), false),
+        ] {
+            let command = invoke(
+                &context(settings),
+                &exe,
+                Invoke::Play { own_windows: false },
+            )
+            .unwrap();
+            for (name, value) in memory {
+                let actual = command
+                    .get_envs()
+                    .find(|(key, _)| *key == OsStr::new(name))
+                    .and_then(|(_, value)| value);
+                assert_eq!(
+                    actual,
+                    ticked.then(|| OsStr::new(value)),
+                    "{name} with the tick {ticked}"
+                );
+            }
+        }
+        // Only a play plays the game: no build, check or info carries the memory profile.
+        let game = Path::new("/g.nup");
+        for kind in [
+            Invoke::Build(Build {
+                game,
+                language: "en",
+                upscalers: &[],
+                prepare_shaders: false,
+                jobs: 1,
+                streamline: None,
+            }),
+            Invoke::Check { game },
+            Invoke::Info,
+        ] {
+            let command = invoke(
+                &context(serde_json::json!({"optimisedMemory": true})),
+                &exe,
+                kind,
+            )
+            .unwrap();
+            for (name, _) in memory {
+                assert!(
+                    command.get_envs().all(|(key, _)| key != OsStr::new(name)),
+                    "{name} was passed to another command"
+                );
+            }
         }
     }
 

@@ -261,6 +261,7 @@ pub(super) fn open(
     );
     g.set_shaders(true);
     g.set_d3d12(ctx.settings["d3d12"].as_bool().unwrap_or(true));
+    g.set_optimised_memory(ctx.settings["optimisedMemory"].as_bool().unwrap_or(false));
     if g.get_nvidia_cache_save_warning().is_empty() {
         g.set_nvidia_cache_on_build(nvidia_cache_ticked(&ctx.settings));
     }
@@ -965,6 +966,18 @@ pub(super) fn save_renderer_choice(home: &Path, d3d12: bool) -> String {
         Err(error) => format!(
             "{} {error:#}",
             crate::i18n::now("Your renderer choice could not be saved.")
+        ),
+    }
+}
+
+/// The launcher's Optimised memory switch: `"optimisedMemory"` in launcher-settings.json (true for the game's
+/// lean memory profile). Its save, when the player changes the tick.
+pub(super) fn save_optimised_memory_choice(home: &Path, optimised: bool) -> String {
+    match home::patch_settings(home, &json!({ "optimisedMemory": optimised })) {
+        Ok(()) => String::new(),
+        Err(error) => format!(
+            "{} {error:#}",
+            crate::i18n::now("Your optimised memory choice could not be saved.")
         ),
     }
 }

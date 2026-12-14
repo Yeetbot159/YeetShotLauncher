@@ -127,6 +127,11 @@ jobs:
             **What it does**
             - **Renderer switch:** Direct3D 12 (`RX_D3D12=1`, the default) or Vulkan (`RX_D3D12=0`),
               passed explicitly on every play and saved with the launcher's settings.
+            - **Optimised memory toggle:** in Build's Advanced section, caps the game on play at a
+              4 GB working set, 128 MB textures and 32 MB mirrors (`HOS_WS_CAP_MB=4096`,
+              `RX_D3D12_LEAN_MEMORY=1`, `RX_D3D12_TEXTURE_BUDGET_MB=128`, `RX_D3D12_MIRROR_MB=32`,
+              `RX_D3D12_WS_TRIM_MB=4000`, `RX_D3D12_WS_TRIM_PRESENTS=60`), saved with the launcher's
+              settings and passed only when you play.
             - Builds the game with the builder it drives, and plays the result.
             - Branded **YeetShot**, released by **Yeetbot159**.
 

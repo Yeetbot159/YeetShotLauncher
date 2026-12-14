@@ -223,6 +223,9 @@ export global Game {
     // The Renderer switch: the game's Direct3D 12 back end (longshot_d3d12.dll) instead of Vulkan (longshot_vk.dll).
     in-out property <bool> d3d12: true;
     callback save-renderer-choice();
+    // The Optimised memory switch: a 4 GB working set, 128 MB textures and 32 MB mirrors passed to the game.
+    in-out property <bool> optimised-memory: false;
+    callback save-optimised-memory-choice();
     in-out property <[BuildStageRow]> stage-rows;
     in-out property <string> eta;
     in-out property <string> log-filter;

@@ -445,6 +445,17 @@ component Options inherits VerticalLayout {
             toggled => { Game.save-renderer-choice(); }
         }
 
+        CheckBox {
+            text: Locale.t("Optimised memory: 4 GB working set, less VRAM");
+            checked <=> Game.optimised-memory;
+            toggled => { Game.save-optimised-memory-choice(); }
+        }
+
+        if Game.optimised-memory: Note {
+            text: Locale.t("Caps the game's working set at 4 GB, textures at 128 MB and mirrors at 32 MB to use less VRAM.");
+            font-size: 13px;
+        }
+
         if Game.requirements-detail != "": Note {
             text: Game.requirements-detail;
             font-size: 13px;

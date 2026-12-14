@@ -52,6 +52,7 @@ export global Preferences {
     callback extract-romfs();
     callback cancel-romfs();
     callback open-romfs-destination();
+    callback optimise-bfres();
     in-out property <bool> romfs-open;
     in property <bool> romfs-running;
     in-out property <bool> romfs-cancelling;
@@ -59,6 +60,11 @@ export global Preferences {
     in property <string> romfs-destination;
     in property <string> romfs-error;
     in property <string> romfs-open-error;
+    in-out property <bool> bfres-open;
+    in property <bool> bfres-running;
+    in property <float> bfres-progress;
+    in property <string> bfres-result;
+    in property <string> bfres-error;
     in property <string> data-folder;
     in property <bool> custom-data-folder;
     in-out property <bool> moving-data-folder;

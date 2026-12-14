@@ -1,0 +1,48 @@
+import { ModalLayer, DialogCard, DialogBody, DialogTitle, DialogActions, DialogAction } from "modal-layer.slint";
+import { Preferences } from "settings-model.slint";
+import { Ink, Locale, ProgressBar } from "widgets.slint";
+import { Note } from "game-controls.slint";
+
+export component BfresDialog inherits ModalLayer {
+    init => { action.focus(); }
+    dismissed => { if !Preferences.bfres-running { Preferences.bfres-open = false; } }
+    wrap-focus(backwards) => {
+        if action.enabled { action.focus(); } else { root.focus(); }
+    }
+
+    DialogCard {
+        viewport-width: root.width;
+        viewport-height: root.height;
+        content-height: contents.preferred-height;
+
+        contents := DialogBody {
+            DialogTitle {
+                text: Preferences.bfres-running
+                    ? Locale.t("Optimising BFRES models…")
+                    : (Preferences.bfres-error == ""
+                        ? Locale.t("BFRES models optimised")
+                        : Locale.t("Could not optimise BFRES models"));
+            }
+            if Preferences.bfres-running: ProgressBar {
+                fraction: Preferences.bfres-progress;
+            }
+            if !Preferences.bfres-running && Preferences.bfres-result != "" && Preferences.bfres-error == "": Note {
+                text: Preferences.bfres-result;
+                wrap: char-wrap;
+            }
+            if Preferences.bfres-error != "": Note {
+                text: Preferences.bfres-error;
+                color: Ink.russet;
+                wrap: char-wrap;
+            }
+            DialogActions {
+                action := DialogAction {
+                    label: Locale.t("Close");
+                    enabled: !Preferences.bfres-running;
+                    primary: !Preferences.bfres-running;
+                    clicked => { Preferences.bfres-open = false; }
+                }
+            }
+        }
+    }
+}

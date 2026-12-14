@@ -1,6 +1,7 @@
 //! The release builder owns the build, update and game processes. The launcher supplies the
 //! selected profile, validates release downloads and presents the builder's v1 JSON events.
 mod autocheck;
+mod bfres;
 mod builder_cli;
 mod catalog;
 mod channel;

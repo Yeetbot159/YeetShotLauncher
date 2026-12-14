@@ -71,6 +71,7 @@ impl Bindings {
 pub fn bind(ui: &MainWindow, home_dir: PathBuf) -> super::preload::Downloads {
     super::chooser::bind(ui, &home_dir);
     super::romfs::bind(ui, home_dir.clone());
+    super::bfres::bind(ui, home_dir.clone());
     // Written before any thread can look at Steam: a home that never asked is settled here.
     super::initialise_steam_access(&home_dir);
     let shortcut_home = home_dir.clone();

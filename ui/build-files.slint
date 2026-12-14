@@ -446,13 +446,13 @@ component Options inherits VerticalLayout {
         }
 
         CheckBox {
-            text: Locale.t("Optimised memory: 4 GB working set, less VRAM");
+            text: Locale.t("Optimised memory: ~1 GB working set, less VRAM");
             checked <=> Game.optimised-memory;
             toggled => { Game.save-optimised-memory-choice(); }
         }
 
         if Game.optimised-memory: Note {
-            text: Locale.t("Caps the game's working set at 4 GB, textures at 128 MB and mirrors at 32 MB to use less VRAM.");
+            text: Locale.t("Caps the game's working set at 1 GB and trims it to 900 MB while playing; textures are held to 128 MB and mirrors to 32 MB, to use less RAM and VRAM.");
             font-size: 13px;
         }
 

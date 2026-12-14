@@ -5,7 +5,16 @@
   "NVIDIA DLSS is NVIDIA's, not YeetShot's. With it on, the build downloads NVIDIA's DLSS SDK (release {0}) from {1}, under NVIDIA's own license, the NVIDIA RTX SDKs license:": "NVIDIA DLSS is NVIDIA's, not YeetShot's. With it on, the build downloads NVIDIA's DLSS SDK (release {0}) from {1}, under NVIDIA's own licence, the NVIDIA RTX SDKs license:",
   "AMD FSR 4 is AMD's, not YeetShot's. With it on, the build downloads AMD's FSR runtime for Vulkan ({0}: {1}, signed by AMD) from {2}, each file checked against its SHA-256, under AMD's FSR SDK license:": "AMD FSR 4 is AMD's, not YeetShot's. With it on, the build downloads AMD's FSR runtime for Vulkan ({0}: {1}, signed by AMD) from {2}, each file checked against its SHA-256, under AMD's FSR SDK licence:",
   "Not installed": "Not installed",
-  "Optimised memory: 4 GB working set, less VRAM": "Optimised memory: 4 GB working set, less VRAM",
-  "Caps the game's working set at 4 GB, textures at 128 MB and mirrors at 32 MB to use less VRAM.": "Caps the game's working set at 4 GB, textures at 128 MB and mirrors at 32 MB to use less VRAM.",
-  "Your optimised memory choice could not be saved.": "Your optimised memory choice could not be saved."
+  "Your optimised memory choice could not be saved.": "Your optimised memory choice could not be saved.",
+  "Optimise BFRES models": "Optimise BFRES models",
+  "Shrink the game's 3D models: keep the 5 highest-detail levels and do not weld vertices. Adds an enabled 'Optimised BFRES models' mod to this profile.": "Shrink the game's 3D models: keep the 5 highest-detail levels and do not weld vertices. Adds an enabled 'Optimised BFRES models' mod to this profile.",
+  "Optimising BFRES models…": "Optimising BFRES models…",
+  "BFRES models optimised": "BFRES models optimised",
+  "Could not optimise BFRES models": "Could not optimise BFRES models",
+  "Added and enabled the 'Optimised BFRES models' mod. Play to use the optimised models.": "Added and enabled the 'Optimised BFRES models' mod. Play to use the optimised models.",
+  "No BFRES models needed optimisation; no mod was added.": "No BFRES models needed optimisation; no mod was added.",
+  "OPTIMISATION": "OPTIMISATION",
+  "BFRES models": "BFRES models",
+  "Optimised memory: ~1 GB working set, less VRAM": "Optimised memory: ~1 GB working set, less VRAM",
+  "Caps the game's working set at 1 GB and trims it to 900 MB while playing; textures are held to 128 MB and mirrors to 32 MB, to use less RAM and VRAM.": "Caps the game's working set at 1 GB and trims it to 900 MB while playing; textures are held to 128 MB and mirrors to 32 MB, to use less RAM and VRAM."
 }

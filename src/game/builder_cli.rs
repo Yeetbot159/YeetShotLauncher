@@ -75,6 +75,8 @@ pub(super) enum Invoke<'a> {
     Verify { out: &'a Path },
     /// `extract-romfs --game <file> --out <folder>`.
     ExtractRomfs { game: &'a Path, out: &'a Path },
+    /// `extract-models --game <file> --out <folder>`: only `Model/*.bfres.zs` and the ZSTD dictionary.
+    ExtractModels { game: &'a Path, out: &'a Path },
     /// `perf-report <game folder> --send`.
     PerfReport { folder: &'a Path },
     /// `mod --profile <dir>`; the caller adds the mod command and its words. `cache` is the mod store's cache.
@@ -95,6 +97,7 @@ impl Invoke<'_> {
             Self::FromSource { .. } => "from-source",
             Self::Verify { .. } => "verify",
             Self::ExtractRomfs { .. } => "extract-romfs",
+            Self::ExtractModels { .. } => "extract-models",
             Self::PerfReport { .. } => "perf-report",
             Self::Mod { .. } => "mod",
             Self::RuntimesImport { .. } => "runtimes",
@@ -135,17 +138,17 @@ pub(super) fn invoke_for(
                 "0"
             },
         );
-        // The Optimised memory tick: a 4 GB working set, 128 MB textures and 32 MB mirrors, and the
-        // game trims its working set after 60 presents. Only a play gets these: a build is not the game.
+        // The Optimised memory tick: a 1 GB working-set cap, trimmed to 900 MB as the game plays, with
+        // 128 MB textures and 32 MB mirrors. Only a play gets these: a build is not the game.
         if ctx.settings["optimisedMemory"].as_bool().unwrap_or(false) {
-            cmd.env("HOS_WS_CAP_MB", "4096")
-                // Windows refuses a hard maximum equal to the default 4 GB minimum floor; keep a 2 GB
-                // floor (the measured point below which trimming caused hitches) so the 4 GB cap applies.
-                .env("HOS_WS_FLOOR_MB", "2048")
+            cmd.env("HOS_WS_CAP_MB", "1024")
+                // No 2 GB floor: a minimum keeps the game's working set resident even when the renderer
+                // trims it. The launcher's first 2 GB floor is what made the game show ~2 GB in Task Manager.
+                .env("HOS_WS_FLOOR_MB", "0")
                 .env("RX_D3D12_LEAN_MEMORY", "1")
                 .env("RX_D3D12_TEXTURE_BUDGET_MB", "128")
                 .env("RX_D3D12_MIRROR_MB", "32")
-                .env("RX_D3D12_WS_TRIM_MB", "4000")
+                .env("RX_D3D12_WS_TRIM_MB", "900")
                 .env("RX_D3D12_WS_TRIM_PRESENTS", "60");
         }
     }
@@ -207,6 +210,9 @@ fn arguments(cmd: &mut Command, ctx: &Context, kind: &Invoke<'_>) {
             cmd.arg("--out").arg(out);
         }
         Invoke::ExtractRomfs { game, out } => {
+            cmd.arg("--game").arg(game).arg("--out").arg(out);
+        }
+        Invoke::ExtractModels { game, out } => {
             cmd.arg("--game").arg(game).arg("--out").arg(out);
         }
         Invoke::PerfReport { folder } => {
@@ -616,12 +622,12 @@ mod tests {
         let exe = std::env::current_exe().unwrap();
         assume_speaks(&exe);
         let memory = [
-            ("HOS_WS_CAP_MB", "4096"),
-            ("HOS_WS_FLOOR_MB", "2048"),
+            ("HOS_WS_CAP_MB", "1024"),
+            ("HOS_WS_FLOOR_MB", "0"),
             ("RX_D3D12_LEAN_MEMORY", "1"),
             ("RX_D3D12_TEXTURE_BUDGET_MB", "128"),
             ("RX_D3D12_MIRROR_MB", "32"),
-            ("RX_D3D12_WS_TRIM_MB", "4000"),
+            ("RX_D3D12_WS_TRIM_MB", "900"),
             ("RX_D3D12_WS_TRIM_PRESENTS", "60"),
         ];
         let context = |settings| Context {
@@ -912,8 +918,8 @@ mod tests {
         text.push_str("\n\n");
         for (code, name) in [
             ("en-US", "English (US)"),
-            ("zh-Hans", "简体中文"),
-            ("zh-Hant", "繁體中文"),
+            ("zh-Hans", "ç®€ä½“ä¸­æ–‡"),
+            ("zh-Hant", "ç¹é«”ä¸­æ–‡"),
         ] {
             text.push_str(&format!("# {code:<8} {name}\n"));
         }
@@ -1001,13 +1007,13 @@ mod tests {
 
     #[test]
     fn runtimes_import_names_the_zip_as_one_word() {
-        let zip = Path::new("/d/Téléchargements/DLSS 310.zip");
+        let zip = Path::new("/d/TÃ©lÃ©chargements/DLSS 310.zip");
         assert_eq!(
             words(Invoke::RuntimesImport { from: zip }, false),
             [
                 "runtimes",
                 "import",
-                "/d/Téléchargements/DLSS 310.zip",
+                "/d/TÃ©lÃ©chargements/DLSS 310.zip",
                 "--output",
                 "json"
             ]

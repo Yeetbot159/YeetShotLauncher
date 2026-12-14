@@ -277,6 +277,20 @@ export component SettingsPage inherits HorizontalLayout {
                                 }
 
                                 Kicker {
+                                    text: Locale.t("OPTIMISATION");
+                                }
+
+                                OptionRow {
+                                    label: Locale.t("BFRES models");
+                                    description: Locale.t("Shrink the game's 3D models: keep the 5 highest-detail levels and do not weld vertices. Adds an enabled 'Optimised BFRES models' mod to this profile.");
+                                    Action {
+                                        label: Locale.t("Optimise BFRES models");
+                                        enabled: !Game.busy && !Game.playing && !Game.tools-busy && !Preferences.cleaning;
+                                        clicked => { Preferences.optimise-bfres(); }
+                                    }
+                                }
+
+                                Kicker {
                                     text: Locale.t("FILES AND FOLDERS");
                                 }
 

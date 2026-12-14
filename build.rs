@@ -1,4 +1,26 @@
 fn main() {
+    // (The BFRES model optimiser's private Python runtime, built by CI into a zip and embedded in the launcher. A
+    // launcher built without it still carries the scripts and can use a system Python; the release ships it.)
+    let runtime = std::path::Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR is set"))
+        .join("optimiser-runtime.bin");
+    println!("cargo:rerun-if-env-changed=YEETSHOT_OPTIMISER_RUNTIME");
+    match std::env::var_os("YEETSHOT_OPTIMISER_RUNTIME") {
+        Some(path) if !path.is_empty() => {
+            let path = std::path::PathBuf::from(path);
+            println!("cargo:rerun-if-changed={}", path.display());
+            std::fs::copy(&path, &runtime).unwrap_or_else(|e| {
+                panic!(
+                    "could not embed the optimiser runtime {}: {e}",
+                    path.display()
+                )
+            });
+        }
+        _ => std::fs::write(&runtime, b"").expect("write the empty optimiser runtime"),
+    }
+    println!(
+        "cargo:rustc-env=YEETSHOT_OPTIMISER_RUNTIME={}",
+        runtime.display()
+    );
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         println!("cargo:rerun-if-changed=assets/windows/launcher.rc");
         println!("cargo:rerun-if-changed=assets/windows/app.manifest");

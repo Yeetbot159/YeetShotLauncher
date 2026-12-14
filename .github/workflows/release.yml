@@ -55,6 +55,28 @@ jobs:
             pkg-config clang
           # (the program's own window needs a desktop at run time; the build does not)
 
+      - name: Set up Python for the BFRES optimiser
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install zstandard for the BFRES optimiser
+        run: python -m pip install zstandard
+
+      - name: Bundle the BFRES optimiser runtime (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python scripts/optimiser_runtime.py --python-home "$env:pythonLocation" --out "$env:RUNNER_TEMP\optimiser-runtime.zip"
+          "YEETSHOT_OPTIMISER_RUNTIME=$env:RUNNER_TEMP\optimiser-runtime.zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Bundle the BFRES optimiser runtime (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python scripts/optimiser_runtime.py --python-home "$pythonLocation" --out "$RUNNER_TEMP/optimiser-runtime.zip"
+          echo "YEETSHOT_OPTIMISER_RUNTIME=$RUNNER_TEMP/optimiser-runtime.zip" >> "$GITHUB_ENV"
+
       - name: Build (release)
         run: cargo build --release --locked
 
@@ -128,10 +150,16 @@ jobs:
             - **Renderer switch:** Direct3D 12 (`RX_D3D12=1`, the default) or Vulkan (`RX_D3D12=0`),
               passed explicitly on every play and saved with the launcher's settings.
             - **Optimised memory toggle:** in Build's Advanced section, caps the game on play at a
-              4 GB working set, 128 MB textures and 32 MB mirrors (`HOS_WS_CAP_MB=4096`,
-              `HOS_WS_FLOOR_MB=2048`, `RX_D3D12_LEAN_MEMORY=1`, `RX_D3D12_TEXTURE_BUDGET_MB=128`, `RX_D3D12_MIRROR_MB=32`,
-              `RX_D3D12_WS_TRIM_MB=4000`, `RX_D3D12_WS_TRIM_PRESENTS=60`), saved with the launcher's
+              1 GB working set, trims it to 900 MB while playing, and caps textures at 128 MB and
+              mirrors at 32 MB (`HOS_WS_CAP_MB=1024`, `HOS_WS_FLOOR_MB=0`,
+              `RX_D3D12_LEAN_MEMORY=1`, `RX_D3D12_TEXTURE_BUDGET_MB=128`, `RX_D3D12_MIRROR_MB=32`,
+              `RX_D3D12_WS_TRIM_MB=900`, `RX_D3D12_WS_TRIM_PRESENTS=60`), saved with the launcher's
               settings and passed only when you play.
+            - **BFRES model optimiser:** Settings > Game > **Optimise BFRES models** shrinks the
+              game's 3D models (keeps the 5 highest-detail LODs and does not weld vertices) and adds
+              an enabled `Optimised BFRES models` mod to the current profile. The release carries its
+              own Python runtime and the optimiser scripts; it uses the PC builder's model extraction
+              (PC release p43 or later).
             - Builds the game with the builder it drives, and plays the result.
             - Branded **YeetShot**, released by **Yeetbot159**.
 

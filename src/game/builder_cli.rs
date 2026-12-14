@@ -125,11 +125,16 @@ pub(super) fn invoke_for(
         "LONGSHOT_BUILDER_EXE",
         super::process::launcher_executable()?,
     );
-    // (YeetShot's PC default: the Direct3D 12 back end. The launcher's Renderer switch
-    // (launcher-settings.json "d3d12": true Direct3D 12, false Vulkan) chooses it; the game folder
-    // carries longshot_d3d12.dll, and without it the game keeps its own choice.)
-    if play && ctx.settings["d3d12"].as_bool().unwrap_or(true) {
-        cmd.env("RX_D3D12", "1");
+    // Explicitly pass both choices: the game now defaults to Direct3D 12.
+    if play {
+        cmd.env(
+            "RX_D3D12",
+            if ctx.settings["d3d12"].as_bool().unwrap_or(true) {
+                "1"
+            } else {
+                "0"
+            },
+        );
     }
     cmd.arg(kind.name());
     arguments(&mut cmd, ctx, &kind);
@@ -569,6 +574,29 @@ pub(super) fn built_language(folder: &Path) -> Option<String> {
 mod tests {
     use super::*;
     use std::ffi::OsStr;
+
+    #[test]
+    fn play_passes_both_renderer_choices() {
+        let exe = std::env::current_exe().unwrap();
+        assume_speaks(&exe);
+        for (settings, expected) in [
+            (serde_json::json!({}), "1"),
+            (serde_json::json!({"d3d12": true}), "1"),
+            (serde_json::json!({"d3d12": false}), "0"),
+        ] {
+            let ctx = Context {
+                home: PathBuf::from("/home"),
+                cache: PathBuf::from("/cache"),
+                profile: PathBuf::from("/profiles/p1"),
+                settings,
+            };
+            let command = invoke(&ctx, &exe, Invoke::Play { own_windows: false }).unwrap();
+            let value = command
+                .get_envs()
+                .find(|(k, _)| *k == OsStr::new("RX_D3D12"));
+            assert_eq!(value.and_then(|(_, v)| v), Some(OsStr::new(expected)));
+        }
+    }
 
     fn words(kind: Invoke<'_>, statistics: bool) -> Vec<String> {
         let ctx = Context {

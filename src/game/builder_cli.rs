@@ -918,8 +918,8 @@ mod tests {
         text.push_str("\n\n");
         for (code, name) in [
             ("en-US", "English (US)"),
-            ("zh-Hans", "ç®€ä½“ä¸­æ–‡"),
-            ("zh-Hant", "ç¹é«”ä¸­æ–‡"),
+            ("zh-Hans", "简体中文"),
+            ("zh-Hant", "繁體中文"),
         ] {
             text.push_str(&format!("# {code:<8} {name}\n"));
         }
@@ -1007,13 +1007,13 @@ mod tests {
 
     #[test]
     fn runtimes_import_names_the_zip_as_one_word() {
-        let zip = Path::new("/d/TÃ©lÃ©chargements/DLSS 310.zip");
+        let zip = Path::new("/d/Téléchargements/DLSS 310.zip");
         assert_eq!(
             words(Invoke::RuntimesImport { from: zip }, false),
             [
                 "runtimes",
                 "import",
-                "/d/TÃ©lÃ©chargements/DLSS 310.zip",
+                "/d/Téléchargements/DLSS 310.zip",
                 "--output",
                 "json"
             ]

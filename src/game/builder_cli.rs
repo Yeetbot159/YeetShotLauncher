@@ -139,6 +139,9 @@ pub(super) fn invoke_for(
         // game trims its working set after 60 presents. Only a play gets these: a build is not the game.
         if ctx.settings["optimisedMemory"].as_bool().unwrap_or(false) {
             cmd.env("HOS_WS_CAP_MB", "4096")
+                // Windows refuses a hard maximum equal to the default 4 GB minimum floor; keep a 2 GB
+                // floor (the measured point below which trimming caused hitches) so the 4 GB cap applies.
+                .env("HOS_WS_FLOOR_MB", "2048")
                 .env("RX_D3D12_LEAN_MEMORY", "1")
                 .env("RX_D3D12_TEXTURE_BUDGET_MB", "128")
                 .env("RX_D3D12_MIRROR_MB", "32")
@@ -614,6 +617,7 @@ mod tests {
         assume_speaks(&exe);
         let memory = [
             ("HOS_WS_CAP_MB", "4096"),
+            ("HOS_WS_FLOOR_MB", "2048"),
             ("RX_D3D12_LEAN_MEMORY", "1"),
             ("RX_D3D12_TEXTURE_BUDGET_MB", "128"),
             ("RX_D3D12_MIRROR_MB", "32"),

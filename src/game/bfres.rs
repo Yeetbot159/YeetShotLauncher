@@ -1,10 +1,10 @@
-//! The launcher's BFRES model optimiser.
+//! The launcher's model and texture optimiser.
 //!
-//! Longshot's BFRES model optimiser (`scripts/model-optimise`) is a Python tool that works on extracted models. The
-//! launcher carries its scripts and a private Python runtime (embedded in release builds), extracts only the game's
-//! `Model/*.bfres.zs` files and dictionary with the PC builder, runs the optimiser with `--keep-lods 5 --cell 0`, and
-//! imports the changed models as an enabled mod of the current profile. The player can then play the game with the
-//! reduced models; every file was validated by the optimiser before it was written.
+//! Longshot's BFRES model optimiser (`scripts/model-optimise`) and texture mip-drop (`scripts/romfs-optimise`) are
+//! Python tools that work on an extracted game ROMFS. The launcher carries their scripts and a private Python runtime
+//! (embedded in release builds), extracts the game's ROMFS with the PC builder, drops the top mip of every texture,
+//! runs the BFRES optimiser with `--keep-lods 5 --cell 0` (no vertex welding), and imports the changed files as an
+//! enabled mod of the current profile. Every file is validated by the optimisers before it is written.
 use super::{builder_cli, process, releases};
 use crate::{MainWindow, Preferences};
 use anyhow::{Context as _, Result, bail, ensure};
@@ -20,8 +20,8 @@ use std::{
 /// The release optimiser runtime made by `scripts/optimiser_runtime.py` and embedded by `build.rs`; empty in a
 /// developer's build without one (then a system Python with zstandard is used).
 static PYTHON_RUNTIME: &[u8] = include_bytes!(env!("YEETSHOT_OPTIMISER_RUNTIME"));
-const PYTHON_RUNTIME_MISSING: &str = "This launcher was built without the bundled BFRES optimiser runtime, and the PC needs Python 3 with zstandard.";
-const MOD_NAME: &str = "Optimised BFRES models";
+const PYTHON_RUNTIME_MISSING: &str = "This launcher was built without the bundled optimiser runtime, and the PC needs Python 3 with zstandard.";
+const MOD_NAME: &str = "Optimised models and textures";
 
 /// The optimiser scripts, as (path under `tools/`, contents). The layout is the Python scripts' own: `optimise_romfs`
 /// adds its directory and its sibling `romfs-optimise` to `sys.path`.
@@ -53,6 +53,14 @@ const SCRIPTS: &[(&str, &str)] = &[
     (
         "romfs-optimise/hookymod/zs.py",
         include_str!("../../assets/optimiser/romfs-optimise/hookymod/zs.py"),
+    ),
+    (
+        "romfs-optimise/bntx_mipdrop_batch.py",
+        include_str!("../../assets/optimiser/romfs-optimise/bntx_mipdrop_batch.py"),
+    ),
+    (
+        "romfs-optimise/bntx_mipdrop2.py",
+        include_str!("../../assets/optimiser/romfs-optimise/bntx_mipdrop2.py"),
     ),
 ];
 
@@ -128,7 +136,7 @@ fn optimise(ctx: &process::Context, source: &Path) -> Result<String> {
     let cmd = builder_cli::invoke(
         ctx,
         &exe,
-        builder_cli::Invoke::ExtractModels {
+        builder_cli::Invoke::ExtractRomfs {
             game: source,
             out: &extract,
         },
@@ -141,27 +149,85 @@ fn optimise(ctx: &process::Context, source: &Path) -> Result<String> {
         &mut |_| {},
         &mut |_, _| {},
     )?;
-    answer.require("Extracting the BFRES models")?;
+    answer.require("Extracting the game's ROMFS")?;
     let source_romfs = extract.join("romfs");
     ensure!(
         source_romfs.is_dir(),
-        "The builder did not extract the BFRES models (the game may be too old for this launcher)."
+        "The builder did not extract the game's ROMFS (the game may be too old for this launcher)."
     );
 
     let mod_root = stage.path().join("mod");
     let mod_romfs = mod_root.join("romfs");
     fs::create_dir_all(&mod_romfs).with_context(|| format!("create {}", mod_romfs.display()))?;
-    let (python, script) = optimiser_python(ctx)?;
+    let (python, tools) = optimiser_python(ctx)?;
+    // (the textures first: the model pass reads only the model sources and writes over nothing in the
+    // texture pass's output; both passes write only the files they change)
+    run_optimiser(
+        &python,
+        &tools.join("romfs-optimise").join("bntx_mipdrop_batch.py"),
+        &source_romfs,
+        &mod_romfs,
+        &["--jobs", "4"],
+        Some(&source_romfs),
+        "texture",
+    )?;
+    run_optimiser(
+        &python,
+        &tools.join("model-optimise").join("optimise_romfs.py"),
+        &source_romfs,
+        &mod_romfs,
+        &["--keep-lods", "5", "--cell", "0", "--jobs", "4"],
+        None,
+        "BFRES model",
+    )?;
+    // (the full extracted ROMFS is the largest temporary copy; let it go before the mod import duplicates the
+    // changed textures and models into the profile's mod store)
+    let _ = fs::remove_dir_all(&extract);
+
+    let changed =
+        count_files(&mod_romfs).with_context(|| format!("read {}", mod_romfs.display()))?;
+    if changed == 0 {
+        return Ok(crate::i18n::now(
+            "No textures or BFRES models needed optimisation; no mod was added.",
+        ));
+    }
+
+    let cache = ctx.mod_cache()?;
+    let mut cmd = builder_cli::invoke(ctx, &exe, builder_cli::Invoke::Mod { cache: &cache })?;
+    cmd.arg("import").arg(&mod_root).arg("--name").arg(MOD_NAME);
+    let output = cmd.output().context("start the mod import")?;
+    let doc = builder_answer(&output)?;
+    ensure!(
+        doc["result"].as_array().is_some_and(|r| !r.is_empty()),
+        "The builder did not import the optimised files."
+    );
+    Ok(crate::i18n::now(
+        "Added and enabled the 'Optimised models and textures' mod. Play to use the optimised game.",
+    ))
+}
+
+fn run_optimiser(
+    python: &Python,
+    script: &Path,
+    source: &Path,
+    out: &Path,
+    args: &[&str],
+    romfs_root: Option<&Path>,
+    label: &str,
+) -> Result<()> {
     let mut command = Command::new(&python.program);
     if python.isolated {
         command.arg("-I");
     }
     command
-        .arg(&script)
-        .arg(&source_romfs)
-        .arg(&mod_romfs)
-        .args(["--keep-lods", "5", "--cell", "0", "--jobs", "4"])
+        .arg(script)
+        .arg(source)
+        .arg(out)
+        .args(args)
         .env("PYTHONUNBUFFERED", "1");
+    if let Some(root) = romfs_root {
+        command.env("ROMFS_ROOT", root);
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt as _;
@@ -169,7 +235,7 @@ fn optimise(ctx: &process::Context, source: &Path) -> Result<String> {
     }
     let output = command
         .output()
-        .with_context(|| format!("start the BFRES optimiser ({})", python.program.display()))?;
+        .with_context(|| format!("start the {label} optimiser ({})", python.program.display()))?;
     if !output.status.success() {
         let mut detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
         if detail.is_empty() {
@@ -184,29 +250,9 @@ fn optimise(ctx: &process::Context, source: &Path) -> Result<String> {
             .rev()
             .collect::<Vec<_>>()
             .join("\n");
-        bail!("The BFRES model optimiser failed: {tail}");
+        bail!("The {label} optimiser failed: {tail}");
     }
-
-    let changed =
-        count_files(&mod_romfs).with_context(|| format!("read {}", mod_romfs.display()))?;
-    if changed == 0 {
-        return Ok(crate::i18n::now(
-            "No BFRES models needed optimisation; no mod was added.",
-        ));
-    }
-
-    let cache = ctx.mod_cache()?;
-    let mut cmd = builder_cli::invoke(ctx, &exe, builder_cli::Invoke::Mod { cache: &cache })?;
-    cmd.arg("import").arg(&mod_root).arg("--name").arg(MOD_NAME);
-    let output = cmd.output().context("start the mod import")?;
-    let doc = builder_answer(&output)?;
-    ensure!(
-        doc["result"].as_array().is_some_and(|r| !r.is_empty()),
-        "The builder did not import the optimised models."
-    );
-    Ok(crate::i18n::now(
-        "Added and enabled the 'Optimised BFRES models' mod. Play to use the optimised models.",
-    ))
+    Ok(())
 }
 
 fn optimiser_python(ctx: &process::Context) -> Result<(Python, PathBuf)> {
@@ -220,7 +266,6 @@ fn optimiser_python(ctx: &process::Context) -> Result<(Python, PathBuf)> {
             fs::write(&path, contents).with_context(|| format!("write {}", path.display()))?;
         }
     }
-    let script = tools.join("model-optimise").join("optimise_romfs.py");
     if !PYTHON_RUNTIME.is_empty() {
         let root = base.join(format!("runtime-{}", PYTHON_RUNTIME.len()));
         let home = root.join("python");
@@ -233,14 +278,14 @@ fn optimiser_python(ctx: &process::Context) -> Result<(Python, PathBuf)> {
             extract_runtime(&root)?;
             fs::write(&marker, b"1").with_context(|| format!("write {}", marker.display()))?;
         }
-        let program = find_python(&home)
-            .context("the bundled BFRES optimiser runtime has no Python executable")?;
+        let program =
+            find_python(&home).context("the bundled optimiser runtime has no Python executable")?;
         return Ok((
             Python {
                 program,
                 isolated: true,
             },
-            script,
+            tools,
         ));
     }
     for name in ["python3", "python"] {
@@ -256,7 +301,7 @@ fn optimiser_python(ctx: &process::Context) -> Result<(Python, PathBuf)> {
                     program: PathBuf::from(name),
                     isolated: false,
                 },
-                script,
+                tools,
             ));
         }
     }

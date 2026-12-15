@@ -18,10 +18,10 @@ export component BfresDialog inherits ModalLayer {
         contents := DialogBody {
             DialogTitle {
                 text: Preferences.bfres-running
-                    ? Locale.t("Optimising BFRES models…")
+                    ? Locale.t("Optimising models and textures…")
                     : (Preferences.bfres-error == ""
-                        ? Locale.t("BFRES models optimised")
-                        : Locale.t("Could not optimise BFRES models"));
+                        ? Locale.t("Models and textures optimised")
+                        : Locale.t("Could not optimise models and textures"));
             }
             if Preferences.bfres-running: ProgressBar {
                 fraction: Preferences.bfres-progress;

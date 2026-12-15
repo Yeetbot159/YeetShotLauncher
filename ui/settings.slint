@@ -281,10 +281,10 @@ export component SettingsPage inherits HorizontalLayout {
                                 }
 
                                 OptionRow {
-                                    label: Locale.t("BFRES models");
-                                    description: Locale.t("Shrink the game's 3D models: keep the 5 highest-detail levels and do not weld vertices. Adds an enabled 'Optimised BFRES models' mod to this profile.");
+                                    label: Locale.t("Models and textures");
+                                    description: Locale.t("Drop the top mip of every texture and shrink the game's 3D models (keep the 5 highest-detail levels; do not weld vertices). Extracts the full ROMFS, so keep at least 25 GB free, and adds an enabled 'Optimised models and textures' mod to this profile.");
                                     Action {
-                                        label: Locale.t("Optimise BFRES models");
+                                        label: Locale.t("Optimise models and textures");
                                         enabled: !Game.busy && !Game.playing && !Game.tools-busy && !Preferences.cleaning;
                                         clicked => { Preferences.optimise-bfres(); }
                                     }

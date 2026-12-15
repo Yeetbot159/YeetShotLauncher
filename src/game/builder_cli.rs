@@ -75,8 +75,6 @@ pub(super) enum Invoke<'a> {
     Verify { out: &'a Path },
     /// `extract-romfs --game <file> --out <folder>`.
     ExtractRomfs { game: &'a Path, out: &'a Path },
-    /// `extract-models --game <file> --out <folder>`: only `Model/*.bfres.zs` and the ZSTD dictionary.
-    ExtractModels { game: &'a Path, out: &'a Path },
     /// `perf-report <game folder> --send`.
     PerfReport { folder: &'a Path },
     /// `mod --profile <dir>`; the caller adds the mod command and its words. `cache` is the mod store's cache.
@@ -97,7 +95,6 @@ impl Invoke<'_> {
             Self::FromSource { .. } => "from-source",
             Self::Verify { .. } => "verify",
             Self::ExtractRomfs { .. } => "extract-romfs",
-            Self::ExtractModels { .. } => "extract-models",
             Self::PerfReport { .. } => "perf-report",
             Self::Mod { .. } => "mod",
             Self::RuntimesImport { .. } => "runtimes",
@@ -220,9 +217,6 @@ fn arguments(cmd: &mut Command, ctx: &Context, kind: &Invoke<'_>) {
             cmd.arg("--out").arg(out);
         }
         Invoke::ExtractRomfs { game, out } => {
-            cmd.arg("--game").arg(game).arg("--out").arg(out);
-        }
-        Invoke::ExtractModels { game, out } => {
             cmd.arg("--game").arg(game).arg("--out").arg(out);
         }
         Invoke::PerfReport { folder } => {

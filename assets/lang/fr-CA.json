@@ -36,5 +36,13 @@
   "OPTIMISATION": "OPTIMISATION",
   "BFRES models": "BFRES models",
   "Optimised memory: ~1 GB working set, less VRAM": "Optimised memory: ~1 GB working set, less VRAM",
-  "Trims the game's working set to 900 MB while it plays (shader preparation may use more RAM). Direct3D 12 textures are held to 128 MB and mirrors to 32 MB; Vulkan holds 512 MB and 128 MB, with no start-up image pool.": "Trims the game's working set to 900 MB while it plays (shader preparation may use more RAM). Direct3D 12 textures are held to 128 MB and mirrors to 32 MB; Vulkan holds 512 MB and 128 MB, with no start-up image pool."
+  "Trims the game's working set to 900 MB while it plays (shader preparation may use more RAM). Direct3D 12 textures are held to 128 MB and mirrors to 32 MB; Vulkan holds 512 MB and 128 MB, with no start-up image pool.": "Trims the game's working set to 900 MB while it plays (shader preparation may use more RAM). Direct3D 12 textures are held to 128 MB and mirrors to 32 MB; Vulkan holds 512 MB and 128 MB, with no start-up image pool.",
+  "Models and textures": "Models and textures",
+  "Drop the top mip of every texture and shrink the game's 3D models (keep the 5 highest-detail levels; do not weld vertices). Extracts the full ROMFS, so keep at least 25 GB free, and adds an enabled 'Optimised models and textures' mod to this profile.": "Drop the top mip of every texture and shrink the game's 3D models (keep the 5 highest-detail levels; do not weld vertices). Extracts the full ROMFS, so keep at least 25 GB free, and adds an enabled 'Optimised models and textures' mod to this profile.",
+  "Optimise models and textures": "Optimise models and textures",
+  "Optimising models and textures…": "Optimising models and textures…",
+  "Models and textures optimised": "Models and textures optimised",
+  "Could not optimise models and textures": "Could not optimise models and textures",
+  "No textures or BFRES models needed optimisation; no mod was added.": "No textures or BFRES models needed optimisation; no mod was added.",
+  "Added and enabled the 'Optimised models and textures' mod. Play to use the optimised game.": "Added and enabled the 'Optimised models and textures' mod. Play to use the optimised game."
 }

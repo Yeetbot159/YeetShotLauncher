@@ -135,8 +135,9 @@ pub(super) fn invoke_for(
                 "0"
             },
         );
-        // The Optimised memory tick: the renderers trim the game to 900 MB once it presents frames, so shader
-        // preparation may use more RAM than the 1 GB the game settles to in play. Direct3D 12 keeps 128 MB
+        // The Optimised memory tick: the renderers make the working set's hard quota 1 GB and trim it to 900 MB once
+        // it presents frames, so shader preparation may use more RAM than the 1 GB the game settles to in play.
+        // Direct3D 12 keeps 128 MB
         // textures and 32 MB mirrors; Vulkan (including the wave-16 fallback) keeps 512 MB textures, 128 MB
         // mirrors, no start-up image pool and two workers. Only a play gets these: a build is not the game.
         if ctx.settings["optimisedMemory"].as_bool().unwrap_or(false) {
@@ -150,13 +151,15 @@ pub(super) fn invoke_for(
                 .env("RX_D3D12_MIRROR_MB", "32")
                 .env("RX_D3D12_WS_TRIM_MB", "900")
                 .env("RX_D3D12_WS_TRIM_PRESENTS", "60")
+                .env("RX_D3D12_WS_CAP_MB", "1024")
                 .env("RX_VK_VRAM_MB", "512")
                 .env("RX_VK_MIRROR_MB", "128")
                 .env("RX_VK_IMAGE_PREALLOC", "0")
                 .env("RX_VK_WORKERS", "2")
                 .env("RX_VK_LOAD_WORKERS", "2")
                 .env("RX_VK_WS_TRIM_MB", "900")
-                .env("RX_VK_WS_TRIM_PRESENTS", "60");
+                .env("RX_VK_WS_TRIM_PRESENTS", "60")
+                .env("RX_VK_WS_CAP_MB", "1024");
         }
     }
     cmd.arg(kind.name());
@@ -632,6 +635,7 @@ mod tests {
             ("RX_D3D12_MIRROR_MB", "32"),
             ("RX_D3D12_WS_TRIM_MB", "900"),
             ("RX_D3D12_WS_TRIM_PRESENTS", "60"),
+            ("RX_D3D12_WS_CAP_MB", "1024"),
             ("RX_VK_VRAM_MB", "512"),
             ("RX_VK_MIRROR_MB", "128"),
             ("RX_VK_IMAGE_PREALLOC", "0"),
@@ -639,6 +643,7 @@ mod tests {
             ("RX_VK_LOAD_WORKERS", "2"),
             ("RX_VK_WS_TRIM_MB", "900"),
             ("RX_VK_WS_TRIM_PRESENTS", "60"),
+            ("RX_VK_WS_CAP_MB", "1024"),
         ];
         let context = |settings| Context {
             home: PathBuf::from("/home"),

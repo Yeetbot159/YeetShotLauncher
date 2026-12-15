@@ -452,7 +452,7 @@ component Options inherits VerticalLayout {
         }
 
         if Game.optimised-memory: Note {
-            text: Locale.t("Caps the game's working set at 1 GB and trims it to 900 MB while playing; textures are held to 128 MB and mirrors to 32 MB, to use less RAM and VRAM.");
+            text: Locale.t("Trims the game's working set to 900 MB while it plays (shader preparation may use more RAM). Direct3D 12 textures are held to 128 MB and mirrors to 32 MB; Vulkan holds 512 MB and 128 MB, with no start-up image pool.");
             font-size: 13px;
         }
 

@@ -138,18 +138,28 @@ pub(super) fn invoke_for(
                 "0"
             },
         );
-        // The Optimised memory tick: a 1 GB working-set cap, trimmed to 900 MB as the game plays, with
-        // 128 MB textures and 32 MB mirrors. Only a play gets these: a build is not the game.
+        // The Optimised memory tick: the renderers trim the game to 900 MB once it presents frames, so shader
+        // preparation may use more RAM than the 1 GB the game settles to in play. Direct3D 12 keeps 128 MB
+        // textures and 32 MB mirrors; Vulkan (including the wave-16 fallback) keeps 512 MB textures, 128 MB
+        // mirrors, no start-up image pool and two workers. Only a play gets these: a build is not the game.
         if ctx.settings["optimisedMemory"].as_bool().unwrap_or(false) {
-            cmd.env("HOS_WS_CAP_MB", "1024")
+            cmd
                 // No 2 GB floor: a minimum keeps the game's working set resident even when the renderer
                 // trims it. The launcher's first 2 GB floor is what made the game show ~2 GB in Task Manager.
-                .env("HOS_WS_FLOOR_MB", "0")
+                // A small, non-zero minimum also lets Windows accept the renderers' trims; 0 is refused (87).
+                .env("HOS_WS_FLOOR_MB", "1")
                 .env("RX_D3D12_LEAN_MEMORY", "1")
                 .env("RX_D3D12_TEXTURE_BUDGET_MB", "128")
                 .env("RX_D3D12_MIRROR_MB", "32")
                 .env("RX_D3D12_WS_TRIM_MB", "900")
-                .env("RX_D3D12_WS_TRIM_PRESENTS", "60");
+                .env("RX_D3D12_WS_TRIM_PRESENTS", "60")
+                .env("RX_VK_VRAM_MB", "512")
+                .env("RX_VK_MIRROR_MB", "128")
+                .env("RX_VK_IMAGE_PREALLOC", "0")
+                .env("RX_VK_WORKERS", "2")
+                .env("RX_VK_LOAD_WORKERS", "2")
+                .env("RX_VK_WS_TRIM_MB", "900")
+                .env("RX_VK_WS_TRIM_PRESENTS", "60");
         }
     }
     cmd.arg(kind.name());
@@ -622,13 +632,19 @@ mod tests {
         let exe = std::env::current_exe().unwrap();
         assume_speaks(&exe);
         let memory = [
-            ("HOS_WS_CAP_MB", "1024"),
-            ("HOS_WS_FLOOR_MB", "0"),
+            ("HOS_WS_FLOOR_MB", "1"),
             ("RX_D3D12_LEAN_MEMORY", "1"),
             ("RX_D3D12_TEXTURE_BUDGET_MB", "128"),
             ("RX_D3D12_MIRROR_MB", "32"),
             ("RX_D3D12_WS_TRIM_MB", "900"),
             ("RX_D3D12_WS_TRIM_PRESENTS", "60"),
+            ("RX_VK_VRAM_MB", "512"),
+            ("RX_VK_MIRROR_MB", "128"),
+            ("RX_VK_IMAGE_PREALLOC", "0"),
+            ("RX_VK_WORKERS", "2"),
+            ("RX_VK_LOAD_WORKERS", "2"),
+            ("RX_VK_WS_TRIM_MB", "900"),
+            ("RX_VK_WS_TRIM_PRESENTS", "60"),
         ];
         let context = |settings| Context {
             home: PathBuf::from("/home"),
@@ -658,6 +674,14 @@ mod tests {
                     "{name} with the tick {ticked}"
                 );
             }
+            // A hard working-set cap applies during shader preparation too; the renderers' trims keep the
+            // 1 GB target once frames are presented, so the launcher must not set the hard cap.
+            assert!(
+                command
+                    .get_envs()
+                    .all(|(key, _)| key != OsStr::new("HOS_WS_CAP_MB")),
+                "the hard working-set cap would cap shader preparation"
+            );
         }
         // Only a play plays the game: no build, check or info carries the memory profile.
         let game = Path::new("/g.nup");

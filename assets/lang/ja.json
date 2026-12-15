@@ -2443,5 +2443,5 @@
   "OPTIMISATION": "OPTIMISATION",
   "BFRES models": "BFRES models",
   "Optimised memory: ~1 GB working set, less VRAM": "Optimised memory: ~1 GB working set, less VRAM",
-  "Caps the game's working set at 1 GB and trims it to 900 MB while playing; textures are held to 128 MB and mirrors to 32 MB, to use less RAM and VRAM.": "Caps the game's working set at 1 GB and trims it to 900 MB while playing; textures are held to 128 MB and mirrors to 32 MB, to use less RAM and VRAM."
+  "Trims the game's working set to 900 MB while it plays (shader preparation may use more RAM). Direct3D 12 textures are held to 128 MB and mirrors to 32 MB; Vulkan holds 512 MB and 128 MB, with no start-up image pool.": "Trims the game's working set to 900 MB while it plays (shader preparation may use more RAM). Direct3D 12 textures are held to 128 MB and mirrors to 32 MB; Vulkan holds 512 MB and 128 MB, with no start-up image pool."
 }

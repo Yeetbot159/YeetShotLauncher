@@ -127,14 +127,13 @@ pub(super) fn invoke_for(
     );
     // Explicitly pass both choices: the game now defaults to Direct3D 12.
     if play {
-        cmd.env(
-            "RX_D3D12",
-            if ctx.settings["d3d12"].as_bool().unwrap_or(true) {
-                "1"
-            } else {
-                "0"
-            },
-        );
+        let d3d12 = ctx.settings["d3d12"].as_bool().unwrap_or(true);
+        cmd.env("RX_D3D12", if d3d12 { "1" } else { "0" });
+        if d3d12 {
+            // The wave-16 renderer replaces the D3D12 rasteriser for the remaining 32-lane
+            // fragment draws, so a Direct3D 12 play asks for it.
+            cmd.env("RX_D3D12_WAVE16", "1");
+        }
         // The Optimised memory tick: the renderers make the working set's hard quota 1 GB and trim it to 900 MB once
         // it presents frames, so shader preparation may use more RAM than the 1 GB the game settles to in play.
         // Direct3D 12 keeps 128 MB
@@ -621,6 +620,14 @@ mod tests {
                 .get_envs()
                 .find(|(k, _)| *k == OsStr::new("RX_D3D12"));
             assert_eq!(value.and_then(|(_, v)| v), Some(OsStr::new(expected)));
+            let wave16 = command
+                .get_envs()
+                .find(|(k, _)| *k == OsStr::new("RX_D3D12_WAVE16"));
+            assert_eq!(
+                wave16.and_then(|(_, v)| v),
+                (expected == "1").then(|| OsStr::new("1")),
+                "RX_D3D12_WAVE16 with RX_D3D12={expected}"
+            );
         }
     }
 

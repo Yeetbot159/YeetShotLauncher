@@ -279,6 +279,12 @@ fn bind_builder(game: &Game<'_>, session: &Rc<Bindings>) {
         game.set_status(warning.into());
         Ok(())
     }));
+    game.on_save_wave16_choice(session.action(|ui, home, _| {
+        let game = ui.global::<Game>();
+        let warning = wizard::save_wave16_choice(home, game.get_wave16());
+        game.set_status(warning.into());
+        Ok(())
+    }));
     game.on_save_optimised_memory_choice(session.action(|ui, home, _| {
         let game = ui.global::<Game>();
         let warning = wizard::save_optimised_memory_choice(home, game.get_optimised_memory());

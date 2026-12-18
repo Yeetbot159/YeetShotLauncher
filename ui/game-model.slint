@@ -223,6 +223,10 @@ export global Game {
     // The Renderer switch: the game's Direct3D 12 back end (longshot_d3d12.dll) instead of Vulkan (longshot_vk.dll).
     in-out property <bool> d3d12: true;
     callback save-renderer-choice();
+    // The Wave 16 switch: the separate compute renderer for 16-lane Direct3D 12 adapters; off is the normal
+    // Direct3D 12 renderer.
+    in-out property <bool> wave16: false;
+    callback save-wave16-choice();
     // The Optimised memory switch: a 1 GB working-set cap, a 900 MB trim while playing, 128 MB textures and
     // 32 MB mirrors passed to the game.
     in-out property <bool> optimised-memory: false;

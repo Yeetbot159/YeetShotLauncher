@@ -2502,5 +2502,8 @@
   "Models and textures optimised": "Models and textures optimised",
   "Could not optimise models and textures": "Could not optimise models and textures",
   "No textures or BFRES models needed optimisation; no mod was added.": "No textures or BFRES models needed optimisation; no mod was added.",
-  "Added and enabled the 'Optimised models and textures' mod. Play to use the optimised game.": "Added and enabled the 'Optimised models and textures' mod. Play to use the optimised game."
+  "Added and enabled the 'Optimised models and textures' mod. Play to use the optimised game.": "Added and enabled the 'Optimised models and textures' mod. Play to use the optimised game.",
+  "Wave 16 compute renderer (experimental)": "Wave 16 compute renderer (experimental)",
+  "For testing or 16-lane GPUs: runs the 32-lane fragment shaders that need it through the compute rasteriser. Off uses the normal Direct3D 12 renderer.": "For testing or 16-lane GPUs: runs the 32-lane fragment shaders that need it through the compute rasteriser. Off uses the normal Direct3D 12 renderer.",
+  "Your wave-16 renderer choice could not be saved.": "Your wave-16 renderer choice could not be saved."
 }

@@ -129,11 +129,11 @@ pub(super) fn invoke_for(
     if play {
         let d3d12 = ctx.settings["d3d12"].as_bool().unwrap_or(true);
         cmd.env("RX_D3D12", if d3d12 { "1" } else { "0" });
-        if d3d12 {
-            // The wave-16 renderer replaces the D3D12 rasteriser for the remaining 32-lane
-            // fragment draws, so a Direct3D 12 play asks for it.
-            cmd.env("RX_D3D12_WAVE16", "1");
-        }
+        // The wave-16 compute renderer is opt-in: off keeps the normal Direct3D 12 renderer.
+        // Pass 0 rather than leaving the variable unset so an inherited RX_D3D12_WAVE16
+        // cannot turn it on behind the player's back.
+        let wave16 = d3d12 && ctx.settings["wave16"].as_bool().unwrap_or(false);
+        cmd.env("RX_D3D12_WAVE16", if wave16 { "1" } else { "0" });
         // The Optimised memory tick: the renderers make the working set's hard quota 1 GB and trim it to 900 MB once
         // it presents frames, so shader preparation may use more RAM than the 1 GB the game settles to in play.
         // Direct3D 12 keeps 128 MB
@@ -601,13 +601,20 @@ mod tests {
     use std::ffi::OsStr;
 
     #[test]
-    fn play_passes_both_renderer_choices() {
+    fn play_passes_renderer_and_wave16_choices() {
         let exe = std::env::current_exe().unwrap();
         assume_speaks(&exe);
-        for (settings, expected) in [
-            (serde_json::json!({}), "1"),
-            (serde_json::json!({"d3d12": true}), "1"),
-            (serde_json::json!({"d3d12": false}), "0"),
+        for (settings, expected, expected_wave16) in [
+            (serde_json::json!({}), "1", "0"),
+            (serde_json::json!({"d3d12": true}), "1", "0"),
+            (serde_json::json!({"d3d12": false}), "0", "0"),
+            (serde_json::json!({"d3d12": true, "wave16": true}), "1", "1"),
+            (
+                serde_json::json!({"d3d12": false, "wave16": true}),
+                "0",
+                "0",
+            ),
+            (serde_json::json!({"wave16": true}), "1", "1"),
         ] {
             let ctx = Context {
                 home: PathBuf::from("/home"),
@@ -625,8 +632,41 @@ mod tests {
                 .find(|(k, _)| *k == OsStr::new("RX_D3D12_WAVE16"));
             assert_eq!(
                 wave16.and_then(|(_, v)| v),
-                (expected == "1").then(|| OsStr::new("1")),
-                "RX_D3D12_WAVE16 with RX_D3D12={expected}"
+                Some(OsStr::new(expected_wave16)),
+                "RX_D3D12_WAVE16 with RX_D3D12={expected} and wave16={expected_wave16}"
+            );
+        }
+    }
+
+    #[test]
+    fn wave16_is_a_play_only_choice() {
+        let exe = std::env::current_exe().unwrap();
+        assume_speaks(&exe);
+        let ctx = Context {
+            home: PathBuf::from("/home"),
+            cache: PathBuf::from("/cache"),
+            profile: PathBuf::from("/profiles/p1"),
+            settings: serde_json::json!({"d3d12": true, "wave16": true}),
+        };
+        let game = Path::new("/g.nup");
+        for kind in [
+            Invoke::Build(Build {
+                game,
+                language: "en",
+                upscalers: &[],
+                prepare_shaders: false,
+                jobs: 1,
+                streamline: None,
+            }),
+            Invoke::Check { game },
+            Invoke::Info,
+        ] {
+            let command = invoke(&ctx, &exe, kind).unwrap();
+            assert!(
+                command
+                    .get_envs()
+                    .all(|(key, _)| key != OsStr::new("RX_D3D12_WAVE16")),
+                "the wave-16 choice was passed to a command that does not play the game"
             );
         }
     }

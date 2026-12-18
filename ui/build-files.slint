@@ -445,6 +445,17 @@ component Options inherits VerticalLayout {
             toggled => { Game.save-renderer-choice(); }
         }
 
+        if Game.d3d12: CheckBox {
+            text: Locale.t("Wave 16 compute renderer (experimental)");
+            checked <=> Game.wave16;
+            toggled => { Game.save-wave16-choice(); }
+        }
+
+        if Game.d3d12 && Game.wave16: Note {
+            text: Locale.t("For testing or 16-lane GPUs: runs the 32-lane fragment shaders that need it through the compute rasteriser. Off uses the normal Direct3D 12 renderer.");
+            font-size: 13px;
+        }
+
         CheckBox {
             text: Locale.t("Optimised memory: ~1 GB working set, less VRAM");
             checked <=> Game.optimised-memory;
